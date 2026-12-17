@@ -89,5 +89,6 @@ blendcache_*
 
 
 #ALXScalpel
-.idea/
+/.idea/
 workspace.xml
+
