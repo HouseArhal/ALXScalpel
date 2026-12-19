@@ -1,0 +1,62 @@
+{
+  "version": 9,
+  "configurePresets": [
+    {
+      "name": "release",
+      "hidden": true,
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "BLENDER_BUILD_PROFILE": "release"
+      }
+    },
+    {
+      "name": "debug",
+      "hidden": true,
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug"
+      }
+    },
+    {
+      "name": "full",
+      "hidden": true,
+      "cacheVariables": {
+        "BLENDER_BUILD_PROFILE": "full"
+      }
+    },
+    {
+      "name": "lite",
+      "hidden": true,
+      "cacheVariables": {
+        "BLENDER_BUILD_PROFILE": "lite"
+      }
+    },
+    {
+      "name": "developer",
+      "hidden": true,
+      "cacheVariables": {
+        "BLENDER_BUILD_PROFILE": "developer"
+      }
+    },
+    {
+      "name": "headless",
+      "hidden": true,
+      "cacheVariables": {
+        "BLENDER_BUILD_PROFILE": "headless"
+      }
+    },
+    {
+      "name": "bpy",
+      "hidden": true,
+      "cacheVariables": {
+        "BLENDER_BUILD_PROFILE": "bpy"
+      }
+    },
+    {
+      "name": "cycles",
+      "hidden": true,
+      "cacheVariables": {
+        "BLENDER_BUILD_PROFILE": "cycles"
+      }
+    }
+  ]
+}

@@ -23,6 +23,10 @@ else()
       )
     endif()
 
+    if(WITH_FETCH_LIBRARIES)
+      blender_fetch_libraries("${CMAKE_SOURCE_DIR}" "${LIBDIR_GLIBC228_ABI}")
+    endif()
+
     # Check if library directory is empty
     file(GLOB LIBDIR_RESULT ${LIBDIR_GLIBC228_ABI}/*)
     list(LENGTH LIBDIR_RESULT LIBDIR_LEN)

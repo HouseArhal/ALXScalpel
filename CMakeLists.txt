@@ -3,53 +3,35 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 
 # -----------------------------------------------------------------------------
-# Early Initialization
-
-# NOTE: We don't allow in-source builds. This causes no end of troubles because
-# all out-of-source builds will use the CMakeCache.txt file there and even
-# build the libs and objects in it.
-if(${CMAKE_SOURCE_DIR} STREQUAL ${CMAKE_BINARY_DIR})
-  if(NOT DEFINED WITH_IN_SOURCE_BUILD)
-    message(FATAL_ERROR
-      "CMake generation for blender is not allowed within the source directory!"
-      "\n Remove \"${CMAKE_SOURCE_DIR}/CMakeCache.txt\""
-      "\n then try again from another directory, e.g.:"
-      "\n "
-      "\n rm -rf CMakeCache.txt CMakeFiles"
-      "\n cd .."
-      "\n mkdir cmake-make"
-      "\n cd cmake-make"
-      "\n cmake ../blender"
-      "\n "
-      "\n Alternately define WITH_IN_SOURCE_BUILD to force this option (not recommended!)"
-    )
-  endif()
-endif()
-
 cmake_minimum_required(VERSION 3.21)
 
-if(NOT EXECUTABLE_OUTPUT_PATH)
-  set(FIRST_RUN TRUE)
-else()
-  set(FIRST_RUN FALSE)
-endif()
+if (${CMAKE_SOURCE_DIR} STREQUAL ${CMAKE_BINARY_DIR})
+  message(
+          FATAL_ERROR
+          "CMake generation for blender is not allowed within the source directory!"
+  )
+endif ()
 
-# this starts out unset
+
+set(${CMAKE_BINARY_DIR})
+
+
+if (NOT EXECUTABLE_OUTPUT_PATH)
+  set(FIRST_RUN TRUE)
+else ()
+  set(FIRST_RUN FALSE)
+endif ()
+
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_SOURCE_DIR}/build_files/cmake/Modules")
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_SOURCE_DIR}/build_files/cmake/platform")
 
 # Avoid having an empty `CMAKE_BUILD_TYPE`.
-if(NOT DEFINED CMAKE_BUILD_TYPE_INIT)
+if (NOT DEFINED CMAKE_BUILD_TYPE_INIT)
   set(CMAKE_BUILD_TYPE_INIT "Release")
   # Internal logic caches this variable, avoid showing it by default
   # since it's easy to accidentally set instead of the build type.
-endif()
+endif ()
 mark_as_advanced(CMAKE_BUILD_TYPE_INIT)
-
-# Omit superfluous "Up-to-date" messages.
-if(NOT DEFINED CMAKE_INSTALL_MESSAGE)
-  set(CMAKE_INSTALL_MESSAGE "LAZY")
-endif()
 
 # quiet output for Makefiles, `make -s` helps too
 # set_property(GLOBAL PROPERTY RULE_MESSAGES OFF)
@@ -57,19 +39,15 @@ endif()
 # -----------------------------------------------------------------------------
 # Set policy
 
+if (POLICY CMP0144)
+  cmake_policy(SET CMP0144 NEW) # find_package() uses uppercase <PackageName>_ROOT variables.
+endif ()
 
-# find_package() uses uppercase <PackageName>_ROOT variables.
-if(POLICY CMP0144)
-  cmake_policy(SET CMP0144 NEW)
-endif()
-
-# Install DESTINATION paths are normalized.
-if(POLICY CMP0177)
-  cmake_policy(SET CMP0177 NEW)
-endif()
+if (POLICY CMP0177)
+  cmake_policy(SET CMP0177 NEW) # Install DESTINATION paths are normalized.
+endif ()
 
 # -----------------------------------------------------------------------------
-# Load Blender's Local Macros
 
 include(build_files/cmake/macros.cmake)
 
@@ -84,66 +62,69 @@ blender_project_hack_post()
 
 enable_testing()
 
+option(WITH_FETCH_LIBRARIES "\
+Automatically initialize and sync pinned precompiled libraries and Git LFS assets via Git during CMake configure."
+        ON
+)
+mark_as_advanced(WITH_FETCH_LIBRARIES)
+
+include(build_files/cmake/fetch_libraries.cmake)
+if (WITH_FETCH_LIBRARIES)
+  blender_fetch_root_lfs("${CMAKE_SOURCE_DIR}")
+endif ()
+
 # There are some circumstances where the git checkout doesn't grab
 # the files from LFS but produces small pointer files. The build system
 # does not pick up on this, and at runtime blender will throw a strange
 # error while it is trying to load the startup.blend file. For now just
 # check this file is over 1KB in size, and throw out a fatal error otherwise.
 
-if(EXISTS ${CMAKE_SOURCE_DIR}/release/datafiles/startup.blend)
+if (EXISTS ${CMAKE_SOURCE_DIR}/release/datafiles/startup.blend)
   file(SIZE ${CMAKE_SOURCE_DIR}/release/datafiles/startup.blend startup_size)
-  if(${startup_size} LESS 1024)
-    message(FATAL_ERROR "Detected incomplete startup blend, likely due to missing Git LFS checkout.\nRunning \"make update\" or \"git lfs pull\" may resolve the issue.")
-  endif()
+  if (${startup_size} LESS 1024)
+    message(FATAL_ERROR "Detected incomplete startup blend, likely due to missing Git LFS checkout.\nRunning \"cmake -P build_files/cmake/fetch_libraries.cmake\" or \"git lfs pull\" may resolve the issue.")
+  endif ()
   unset(startup_size)
-endif()
+endif ()
 
 
 # -----------------------------------------------------------------------------
-# Test Compiler Support
-#
 # Keep in sync with: https://developer.blender.org/docs/handbook/building_blender/
 
-if(CMAKE_C_COMPILER_ID STREQUAL "GNU")
-  if("${CMAKE_C_COMPILER_VERSION}" VERSION_LESS "14.0.0")
+if (CMAKE_C_COMPILER_ID STREQUAL "GNU")
+  if ("${CMAKE_C_COMPILER_VERSION}" VERSION_LESS "14.0.0")
     message(FATAL_ERROR
-      "The minimum supported version of GCC is 14.0.0, found C compiler: "
-      "${CMAKE_C_COMPILER_VERSION}"
+            "The minimum supported version of GCC is 14.0.0, found C compiler: "
+            "${CMAKE_C_COMPILER_VERSION}"
     )
-  endif()
-  if("${CMAKE_CXX_COMPILER_VERSION}" VERSION_LESS "14.0.0")
+  endif ()
+  if ("${CMAKE_CXX_COMPILER_VERSION}" VERSION_LESS "14.0.0")
     message(FATAL_ERROR
-      "The minimum supported version of GCC is 14.0.0, found C++ compiler: "
-      "${CMAKE_CXX_COMPILER_VERSION}"
+            "The minimum supported version of GCC is 14.0.0, found C++ compiler: "
+            "${CMAKE_CXX_COMPILER_VERSION}"
     )
-  endif()
-elseif(CMAKE_C_COMPILER_ID MATCHES "Clang" AND NOT CMAKE_C_COMPILER_ID MATCHES "AppleClang")
-  # Only check regular clang version; Apple/Xcode clang uses a different versioning scheme
-  if("${CMAKE_C_COMPILER_VERSION}" VERSION_LESS "17.0")
+  endif ()
+elseif (CMAKE_C_COMPILER_ID MATCHES "Clang" AND NOT CMAKE_C_COMPILER_ID MATCHES "AppleClang")
+  if ("${CMAKE_C_COMPILER_VERSION}" VERSION_LESS "17.0")
     message(FATAL_ERROR
-      "The minimum supported version of CLANG is 17.0, found C compiler: "
-      "${CMAKE_C_COMPILER_VERSION}"
+            "The minimum supported version of CLANG is 17.0, found C compiler: "
+            "${CMAKE_C_COMPILER_VERSION}"
     )
-  endif()
-  if("${CMAKE_CXX_COMPILER_VERSION}" VERSION_LESS "17.0")
+  endif ()
+  if ("${CMAKE_CXX_COMPILER_VERSION}" VERSION_LESS "17.0")
     message(FATAL_ERROR
-      "The minimum supported version of CLANG is 17.0, found C++ compiler: "
-      "${CMAKE_CXX_COMPILER_VERSION}"
+            "The minimum supported version of CLANG is 17.0, found C++ compiler: "
+            "${CMAKE_CXX_COMPILER_VERSION}"
     )
-  endif()
-elseif(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
-  if(MSVC_VERSION VERSION_LESS "1928")
+  endif ()
+elseif (CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
+  if (MSVC_VERSION VERSION_LESS "1928")
     # MSVC_VERSION is an internal version number, it doesn't map to something
-    # the end user would recognize as a version. Because of this, for MSVC we do
-    # not show the found number. When using our make.bat the actual VS version
-    # will be displayed on the console before starting the build, anyway.
     message(FATAL_ERROR "The minimum supported version of MSVC is 2019 (16.9.16)")
-  endif()
-endif()
+  endif ()
+endif ()
 
 # -----------------------------------------------------------------------------
-# Test Compiler/Library Features
-
 include(build_files/cmake/have_features.cmake)
 
 
@@ -154,11 +135,11 @@ set(EXECUTABLE_OUTPUT_PATH ${CMAKE_BINARY_DIR}/bin CACHE INTERNAL "" FORCE)
 set(LIBRARY_OUTPUT_PATH ${CMAKE_BINARY_DIR}/lib CACHE INTERNAL "" FORCE)
 
 get_property(GENERATOR_IS_MULTI_CONFIG GLOBAL PROPERTY GENERATOR_IS_MULTI_CONFIG)
-if(GENERATOR_IS_MULTI_CONFIG)
+if (GENERATOR_IS_MULTI_CONFIG)
   set(TESTS_OUTPUT_DIR ${EXECUTABLE_OUTPUT_PATH}/tests/$<CONFIG>/ CACHE INTERNAL "" FORCE)
-else()
+else ()
   set(TESTS_OUTPUT_DIR ${EXECUTABLE_OUTPUT_PATH}/tests/ CACHE INTERNAL "" FORCE)
-endif()
+endif ()
 
 
 # -----------------------------------------------------------------------------
@@ -166,19 +147,61 @@ endif()
 
 get_blender_version()
 
-if(WIN32)
+if (WIN32)
   add_definitions(
-    # This is the app ID used for file registration, given it's used from several modules
-    # there really is no nice way to get this information consistent without a global define.
-    -DBLENDER_WIN_APPID="blender.${BLENDER_VERSION_MAJOR}.${BLENDER_VERSION_MINOR}"
-    # This is the name that will be shown in the taskbar and OpenWith windows UI
-    -DBLENDER_WIN_APPID_FRIENDLY_NAME="Blender ${BLENDER_VERSION_MAJOR}.${BLENDER_VERSION_MINOR}"
+          # This is the app ID used for file registration, given it's used from several modules
+          # there really is no nice way to get this information consistent without a global define.
+          -DBLENDER_WIN_APPID="blender.${BLENDER_VERSION_MAJOR}.${BLENDER_VERSION_MINOR}"
+          # This is the name that will be shown in the taskbar and OpenWith windows UI
+          -DBLENDER_WIN_APPID_FRIENDLY_NAME="Blender ${BLENDER_VERSION_MAJOR}.${BLENDER_VERSION_MINOR}"
   )
-endif()
+endif ()
 
-# This changes the default value from Off to On, but will still allow people to manually change
-# this setting through their CMakeCache.txt if they desire to do so.
 set(CMAKE_OPTIMIZE_DEPENDENCIES ON CACHE INTERNAL "")
+
+# -----------------------------------------------------------------------------
+
+set(BLENDER_BUILD_PROFILE "" CACHE STRING "\
+Optional build configuration profile from build_files/cmake/config/ \
+(release, full, lite, developer, headless, bpy, cycles)."
+)
+set_property(CACHE BLENDER_BUILD_PROFILE PROPERTY STRINGS
+        "" "release" "full" "lite" "developer" "headless" "bpy" "cycles"
+)
+
+if (BLENDER_BUILD_PROFILE AND NOT "${BLENDER_BUILD_PROFILE}" STREQUAL "${_APPLIED_BLENDER_BUILD_PROFILE}")
+  set(_profile_map_release "blender_release.cmake")
+  set(_profile_map_full "blender_full.cmake")
+  set(_profile_map_lite "blender_lite.cmake")
+  set(_profile_map_developer "blender_developer.cmake")
+  set(_profile_map_headless "blender_headless.cmake")
+  set(_profile_map_bpy "bpy_module.cmake")
+  set(_profile_map_cycles "cycles_standalone.cmake")
+
+  string(TOLOWER "${BLENDER_BUILD_PROFILE}" _profile_lower)
+  if (DEFINED _profile_map_${_profile_lower})
+    set(_profile_file "${CMAKE_SOURCE_DIR}/build_files/cmake/config/${_profile_map_${_profile_lower}}")
+    message(STATUS "Applying build profile '${_profile_lower}' from ${_profile_file}")
+    include("${_profile_file}")
+    set(_APPLIED_BLENDER_BUILD_PROFILE "${BLENDER_BUILD_PROFILE}" CACHE INTERNAL "")
+  else ()
+    message(FATAL_ERROR
+            "Unknown BLENDER_BUILD_PROFILE='${BLENDER_BUILD_PROFILE}'. "
+            "Valid values: release, full, lite, developer, headless, bpy, cycles."
+    )
+  endif ()
+  unset(_profile_map_release)
+  unset(_profile_map_full)
+  unset(_profile_map_lite)
+  unset(_profile_map_developer)
+  unset(_profile_map_headless)
+  unset(_profile_map_bpy)
+  unset(_profile_map_cycles)
+  unset(_profile_lower)
+  unset(_profile_file)
+elseif (NOT BLENDER_BUILD_PROFILE AND DEFINED _APPLIED_BLENDER_BUILD_PROFILE)
+  unset(_APPLIED_BLENDER_BUILD_PROFILE CACHE)
+endif ()
 
 # -----------------------------------------------------------------------------
 # Declare Options
@@ -187,25 +210,25 @@ set(CMAKE_OPTIMIZE_DEPENDENCIES ON CACHE INTERNAL "")
 option(WITH_BLENDER "Build Blender (disable to build only Cycles stand-alone)." ON)
 mark_as_advanced(WITH_BLENDER)
 
-if(WIN32)
+if (WIN32)
   option(WITH_BLENDER_THUMBNAILER "\
 Build \"BlendThumb.dll\" helper for Windows explorer integration to support extracting \
 thumbnails from `.blend` files."
-    ON
+          ON
   )
-elseif(UNIX AND NOT APPLE)
+elseif (UNIX AND NOT APPLE)
   option(WITH_BLENDER_THUMBNAILER "\
 Build stand-alone \"blender-thumbnailer\" command-line thumbnail extraction utility, \
 intended for use by file-managers to extract PNG images from `.blend` files."
-    ON
+          ON
   )
-elseif(APPLE)
+elseif (APPLE)
   option(WITH_BLENDER_THUMBNAILER "\
 Build \"blender-thumbnailer.appex\" extension for Finder/ QuickLook thumbnail \
 support for blend files."
-    ON
+          ON
   )
-endif()
+endif ()
 
 option(WITH_INTERNATIONAL "Enable I18N (International fonts and text)" ON)
 
@@ -220,19 +243,19 @@ mark_as_advanced(WITH_PYTHON_SECURITY)
 option(WITH_PYTHON_SAFETY "\
 Enable internal API error checking to track invalid data to prevent crash on access \
 (at the expense of some efficiency, only enable for development)."
-  OFF
+        OFF
 )
 mark_as_advanced(WITH_PYTHON_SAFETY)
 option(WITH_PYTHON_MODULE "\
 Enable building as a Python module which runs without a user interface, \
 like running regular Blender in background mode (only enable for development), \
 installs to PYTHON_SITE_PACKAGES (or CMAKE_INSTALL_PREFIX if WITH_INSTALL_PORTABLE is enabled)."
-  OFF
+        OFF
 )
 
 option(WITH_BUILDINFO "\
 Include extra build details (only disable for development & faster builds)"
-  ON
+        ON
 )
 set(BUILDINFO_OVERRIDE_DATE "" CACHE STRING "\
 Use instead of the current date for reproducible builds (empty string disables this option)"
@@ -249,61 +272,61 @@ mark_as_advanced(BUILDINFO_OVERRIDE_TIME)
 
 # CMAKE 3.28.2 has issues with the combination of PCH and unity builds, disable for now.
 # upstream ticket https://gitlab.kitware.com/cmake/cmake/-/issues/25650
-if(NOT ${CMAKE_VERSION} VERSION_EQUAL "3.28.2")
+if (NOT ${CMAKE_VERSION} VERSION_EQUAL "3.28.2")
   option(WITH_UNITY_BUILD "\
 Enable unity build for modules that support it to improve compile times.\n\
 WARNING: this option allows files to be built without all necessary headers!\n
 This option should be disabled before manipulating or removing headers."
-    ON
+          ON
   )
   mark_as_advanced(WITH_UNITY_BUILD)
-else()
+else ()
   set(WITH_UNITY_BUILD OFF)
-endif()
+endif ()
 
-if(COMMAND target_precompile_headers)
+if (COMMAND target_precompile_headers)
   # Disabling is needed for `./tools/utils_maintenance/code_clean.py` to function.
   option(WITH_COMPILER_PRECOMPILED_HEADERS "\
 Use pre-compiled headers to speed up compilation."
-    ON
+          ON
   )
   mark_as_advanced(WITH_COMPILER_PRECOMPILED_HEADERS)
 
-  if(WITH_CLANG_TIDY AND ((CMAKE_C_COMPILER_ID STREQUAL "GNU") OR APPLE))
-    if(WITH_COMPILER_PRECOMPILED_HEADERS)
+  if (WITH_CLANG_TIDY AND ((CMAKE_C_COMPILER_ID STREQUAL "GNU") OR APPLE))
+    if (WITH_COMPILER_PRECOMPILED_HEADERS)
       message(STATUS
-        "Clang-Tidy and the current compiler's precompiled headers are incompatible, "
-        "disabling precompiled headers."
+              "Clang-Tidy and the current compiler's precompiled headers are incompatible, "
+              "disabling precompiled headers."
       )
       set(WITH_COMPILER_PRECOMPILED_HEADERS OFF)
-    endif()
-  endif()
+    endif ()
+  endif ()
 
-  if(NOT WITH_COMPILER_PRECOMPILED_HEADERS)
+  if (NOT WITH_COMPILER_PRECOMPILED_HEADERS)
     set(CMAKE_DISABLE_PRECOMPILE_HEADERS ON)
-  endif()
-endif()
+  endif ()
+endif ()
 
 option(WITH_OPTIMIZED_BUILD_TOOLS "\
 Enable optimizations even on Debug builds for executables used for the build process"
-  ON
+        ON
 )
 mark_as_advanced(WITH_OPTIMIZED_BUILD_TOOLS)
 
 option(WITH_IK_ITASC "\
 Enable ITASC IK solver (only disable for development & for incompatible C++ compilers)"
-  ON
+        ON
 )
 option(WITH_IK_SOLVER "\
 Enable Legacy IK solver (only disable for development)"
-  ON
+        ON
 )
 option(WITH_FFTW3 "Enable FFTW3 support (Used for smoke, ocean sim, glare, and audio effects)" ON)
 option(WITH_PUGIXML "Enable PugiXML support (Used for OpenImageIO, Grease Pencil SVG export)" ON)
 option(WITH_BULLET "Enable Bullet (Physics Engine)" ON)
 option(WITH_SYSTEM_BULLET "\
 Use the system's Bullet library (currently unsupported due to missing features in upstream)"
-  OFF
+        OFF
 )
 mark_as_advanced(WITH_SYSTEM_BULLET)
 
@@ -320,11 +343,11 @@ option(WITH_POTRACE "Enable features relying on Potrace" ON)
 option(WITH_OPENVDB "Enable features relying on OpenVDB" ON)
 option(WITH_OPENVDB_BLOSC "\
 Enable blosc compression for OpenVDB, only enable if OpenVDB was built with blosc support"
-  ON
+        ON
 )
 option(WITH_OPENVDB_3_ABI_COMPATIBLE "\
 Assume OpenVDB library has been compiled with version 3 ABI compatibility"
-  OFF
+        OFF
 )
 mark_as_advanced(WITH_OPENVDB_3_ABI_COMPATIBLE)
 option(WITH_NANOVDB "Enable usage of NanoVDB data structure for rendering on the GPU" ON)
@@ -336,18 +359,18 @@ mark_as_advanced(WITH_GHOST_DEBUG)
 
 option(WITH_GHOST_SDL "\
 Enable building Blender against SDL for windowing rather than the native APIs"
-  OFF
+        OFF
 )
 mark_as_advanced(WITH_GHOST_SDL)
 
-if(UNIX AND NOT (APPLE OR HAIKU))
+if (UNIX AND NOT (APPLE OR HAIKU))
   option(WITH_GHOST_X11 "Enable building Blender against X11 for windowing" ON)
   mark_as_advanced(WITH_GHOST_X11)
 
   option(WITH_GHOST_WAYLAND "Enable building Blender against Wayland for windowing" ON)
   mark_as_advanced(WITH_GHOST_WAYLAND)
 
-  if(WITH_GHOST_WAYLAND)
+  if (WITH_GHOST_WAYLAND)
     option(WITH_GHOST_CSD "Enable client side decorations with Wayland" ON)
     mark_as_advanced(WITH_GHOST_CSD)
 
@@ -359,17 +382,17 @@ The application ID used for Blender (use default when an empty string), \
 this can be used to differentiate Blender instances by version or branch for example."
     )
     mark_as_advanced(WITH_GHOST_WAYLAND_APP_ID)
-  endif()
-endif()
+  endif ()
+endif ()
 
 # Only used for WAYLAND, avoid having to check for WAYLAND everywhere by setting as disabled.
-if(NOT DEFINED WITH_GHOST_CSD)
+if (NOT DEFINED WITH_GHOST_CSD)
   set(WITH_GHOST_CSD OFF)
-endif()
+endif ()
 
-if(WITH_GHOST_X11)
+if (WITH_GHOST_X11)
   option(WITH_GHOST_XDND "Enable drag'n'drop support on X11 using XDND protocol" ON)
-endif()
+endif ()
 
 # Misc...
 option(WITH_HEADLESS "Build without graphical support (renderfarm, server mode only)" OFF)
@@ -381,7 +404,7 @@ option(WITH_AUDASPACE "Build with Audaspace (base Blender audio library)" ON)
 option(WITH_SYSTEM_AUDASPACE "Build with external Audaspace library installed on the system" OFF)
 option(WITH_RUBBERBAND "\
 Build with Rubber Band for audio time-stretching and pitch-scaling (used by Audaspace)"
-  ON
+        ON
 )
 mark_as_advanced(WITH_AUDASPACE)
 mark_as_advanced(WITH_SYSTEM_AUDASPACE)
@@ -391,29 +414,29 @@ set_and_warn_dependency(WITH_AUDASPACE WITH_SYSTEM_AUDASPACE OFF)
 set_and_warn_dependency(WITH_AUDASPACE WITH_RUBBERBAND OFF)
 set_and_warn_incompatible(WITH_SYSTEM_AUDASPACE WITH_RUBBERBAND OFF)
 
-if(WITH_GHOST_X11)
+if (WITH_GHOST_X11)
   option(WITH_X11_XINPUT "Enable X11 Xinput (tablet support and Unicode input)" ON)
   option(WITH_X11_XFIXES "Enable X11 XWayland cursor warping workaround" ON)
-endif()
+endif ()
 
-if(UNIX AND NOT APPLE)
+if (UNIX AND NOT APPLE)
   option(WITH_SYSTEM_FREETYPE "Use the FreeType library provided by the operating system" OFF)
-else()
+else ()
   set(WITH_SYSTEM_FREETYPE OFF)
-endif()
+endif ()
 
-if((NOT WITH_PYTHON_MODULE) AND (
-      (WIN32 AND (CMAKE_SYSTEM_PROCESSOR STREQUAL "AMD64")) OR
-      ((UNIX AND NOT APPLE) AND (CMAKE_SYSTEM_PROCESSOR STREQUAL "x86_64"))))
+if ((NOT WITH_PYTHON_MODULE) AND (
+(WIN32 AND (CMAKE_SYSTEM_PROCESSOR STREQUAL "AMD64")) OR
+((UNIX AND NOT APPLE) AND (CMAKE_SYSTEM_PROCESSOR STREQUAL "x86_64"))))
   option(WITH_CPU_CHECK "\
 Report when a CPU is not compatible on startup \
 instead of failing to start with an inscrutable error."
-    ON
+          ON
   )
   mark_as_advanced(WITH_CPU_CHECK)
-else()
+else ()
   set(WITH_CPU_CHECK OFF)
-endif()
+endif ()
 
 # Modifiers
 option(WITH_MOD_FLUID "Enable Mantaflow Fluid Simulation Framework" ON)
@@ -447,7 +470,7 @@ option(WITH_HYDRA "Enable Hydra render engine" ON)
 # Storm tests (via USD or Hydra)
 option(WITH_STORM_TESTS_VULKAN "\
 Enable Storm tests using the Vulkan backend. Requires WITH_HYDRA."
-  OFF
+        OFF
 )
 mark_as_advanced(WITH_STORM_TESTS_VULKAN)
 
@@ -465,36 +488,36 @@ option(WITH_IO_GREASE_PENCIL "Enable Grease Pencil file format IO (*.svg, *.pdf)
 # Sound output
 option(WITH_SDL_AUDIO "Enable SDL audio support" OFF)
 option(WITH_OPENAL "Enable OpenAL Support (http://www.openal.org)" ON)
-if(APPLE)
+if (APPLE)
   option(WITH_COREAUDIO "Enable CoreAudio for audio support on macOS" ON)
-else()
+else ()
   set(WITH_COREAUDIO OFF)
-endif()
-if(NOT WIN32)
+endif ()
+if (NOT WIN32)
   set(_option_default ON)
-  if(APPLE)
+  if (APPLE)
     set(_option_default OFF)
-  endif()
+  endif ()
   option(WITH_JACK "Enable JACK Support (http://www.jackaudio.org)" ${_option_default})
   unset(_option_default)
   option(WITH_JACK_DYNLOAD "Enable runtime dynamic JACK libraries loading" OFF)
-else()
+else ()
   set(WITH_JACK OFF)
-endif()
-if(UNIX AND NOT APPLE)
+endif ()
+if (UNIX AND NOT APPLE)
   option(WITH_PULSEAUDIO "Enable PulseAudio for audio support on Linux" ON)
   option(WITH_PULSEAUDIO_DYNLOAD "Enable runtime dynamic PulseAudio libraries loading" OFF)
   option(WITH_PIPEWIRE "Enable PipeWire for audio support on Linux" ON)
   option(WITH_PIPEWIRE_DYNLOAD "Enable runtime dynamic PipeWire libraries loading" OFF)
-else()
+else ()
   set(WITH_PULSEAUDIO OFF)
   set(WITH_PIPEWIRE OFF)
-endif()
-if(WIN32)
+endif ()
+if (WIN32)
   option(WITH_WASAPI "Enable Windows Audio Sessions API for audio support on Windows" ON)
-else()
+else ()
   set(WITH_WASAPI OFF)
-endif()
+endif ()
 
 # Compression
 option(WITH_DRACO "Enable Draco mesh compression Python module (used for glTF)" ON)
@@ -515,7 +538,7 @@ mark_as_advanced(WITH_SYSTEM_GLOG)
 option(WITH_FREESTYLE "Enable Freestyle (advanced edges rendering)" ON)
 
 # Libraries.
-if(UNIX AND NOT APPLE)
+if (UNIX AND NOT APPLE)
   # Optionally build without pre-compiled libraries.
   # NOTE: this could be supported on all platforms however in practice UNIX is the only platform
   # that has good support for detecting installed libraries.
@@ -523,75 +546,75 @@ if(UNIX AND NOT APPLE)
 Detect and link against pre-compiled libraries (typically found under \"../lib/\"). \
 Disabling this option will use the system libraries although cached paths \
 that point to pre-compiled libraries will be left as-is."
-    ON
+          ON
   )
   mark_as_advanced(WITH_LIBS_PRECOMPILED)
 
   option(WITH_STATIC_LIBS "\
 Try to link with static libraries, as much as possible, \
 to make Blender more portable across distributions"
-    OFF
+          OFF
   )
-endif()
+endif ()
 
 # Misc
-if(WIN32 OR APPLE OR ((UNIX AND (NOT HAIKU)) AND WITH_GHOST_WAYLAND))
+if (WIN32 OR APPLE OR ((UNIX AND (NOT HAIKU)) AND WITH_GHOST_WAYLAND))
   option(WITH_INPUT_IME "Enable Input Method Editor (IME) for complex Asian character input" ON)
-else()
+else ()
   set(WITH_INPUT_IME OFF)
-endif()
+endif ()
 option(WITH_INPUT_NDOF "Enable NDOF input devices (SpaceNavigator and friends)" ON)
 # On Windows and for the Blender application on macOS, portable install
 # is the only supported installation type, so there is no option.
-if(UNIX AND (NOT APPLE OR WITH_PYTHON_MODULE))
+if (UNIX AND (NOT APPLE OR WITH_PYTHON_MODULE))
   option(WITH_INSTALL_PORTABLE "\
 Install redistributable runtime, otherwise install into CMAKE_INSTALL_PREFIX"
-    ON
+          ON
   )
-endif()
+endif ()
 
 option(WITH_PYTHON_INSTALL "Copy system Python into the Blender install directory" ON)
 
 option(WITH_INSTALL_COPYRIGHT "\
 Copy the official Blender Authors copyright.txt into the Blender install directory"
-  OFF
+        OFF
 )
 mark_as_advanced(WITH_INSTALL_COPYRIGHT)
 
-if((WITH_AUDASPACE AND NOT WITH_SYSTEM_AUDASPACE) OR WITH_MOD_FLUID)
+if ((WITH_AUDASPACE AND NOT WITH_SYSTEM_AUDASPACE) OR WITH_MOD_FLUID)
   option(WITH_PYTHON_NUMPY "Include NumPy in Blender (used by Audaspace and Mantaflow)" ON)
-endif()
+endif ()
 
-if(WIN32 OR APPLE)
+if (WIN32 OR APPLE)
   # Windows and macOS have this bundled with Python libraries.
-elseif(WITH_PYTHON_INSTALL OR WITH_PYTHON_NUMPY)
+elseif (WITH_PYTHON_INSTALL OR WITH_PYTHON_NUMPY)
   set(PYTHON_NUMPY_PATH "" CACHE PATH "\
 Path to python site-packages or dist-packages containing 'numpy' module"
   )
   mark_as_advanced(PYTHON_NUMPY_PATH)
   set(PYTHON_NUMPY_INCLUDE_DIRS "" CACHE PATH "Path to the include directory of the NumPy module")
   mark_as_advanced(PYTHON_NUMPY_INCLUDE_DIRS)
-endif()
-if(WITH_PYTHON_INSTALL)
+endif ()
+if (WITH_PYTHON_INSTALL)
   option(WITH_PYTHON_INSTALL_NUMPY "Copy system NumPy into the Blender install directory" ON)
 
-  if(UNIX AND NOT APPLE)
+  if (UNIX AND NOT APPLE)
     option(WITH_PYTHON_INSTALL_REQUESTS "\
 Copy system requests into the Blender install directory"
-      ON
+            ON
     )
     set(PYTHON_REQUESTS_PATH "" CACHE PATH "\
 Path to python site-packages or dist-packages containing 'requests' module"
     )
     mark_as_advanced(PYTHON_REQUESTS_PATH)
-  endif()
+  endif ()
 
   option(WITH_PYTHON_INSTALL_ZSTANDARD "Copy Zstandard into the Blender install directory" ON)
   set(PYTHON_ZSTANDARD_PATH "" CACHE PATH "\
 Path to python site-packages or dist-packages containing 'zstandard' module"
   )
   mark_as_advanced(PYTHON_ZSTANDARD_PATH)
-endif()
+endif ()
 
 option(WITH_COMPILER_SIMD "Add the recommended Blender default SIMD flags to the compiler's C_FLAGS/CXX_FLAGS" ON)
 mark_as_advanced(WITH_COMPILER_SIMD)
@@ -610,20 +633,20 @@ option(WITH_CYCLES_PRECOMPUTE "Build Cycles data precomputation tool" OFF)
 option(WITH_CYCLES_HYDRA_RENDER_DELEGATE "Build Cycles Hydra render delegate" OFF)
 
 option(WITH_CYCLES_PARALLEL_DEVICE_KERNEL_BUILD
-       "Build Cycles kernels of different devices in parallel (faster, but uses more memory)" OFF)
+        "Build Cycles kernels of different devices in parallel (faster, but uses more memory)" OFF)
 mark_as_advanced(WITH_CYCLES_PARALLEL_DEVICE_KERNEL_BUILD)
 
 option(WITH_CYCLES_DEBUG_NAN "\
 Build Cycles with additional asserts for detecting NaNs and invalid values"
-  OFF
+        OFF
 )
 option(WITH_CYCLES_NATIVE_ONLY "\
 Build Cycles with native kernel only (which fits current CPU, use for development only)"
-  OFF
+        OFF
 )
 option(WITH_CYCLES_KERNEL_ASAN "\
 Build Cycles kernels with address sanitizer when WITH_COMPILER_ASAN is on, even if it's very slow"
-  OFF
+        OFF
 )
 set(CYCLES_TEST_DEVICES CPU CACHE STRING "\
 Run regression tests on the specified device types \
@@ -631,7 +654,7 @@ Run regression tests on the specified device types \
 )
 option(WITH_CYCLES_TEST_OSL "\
 Run additional Cycles test with OSL enabled"
-  OFF
+        OFF
 )
 mark_as_advanced(WITH_CYCLES_KERNEL_ASAN)
 mark_as_advanced(WITH_CYCLES_DEBUG_NAN)
@@ -641,23 +664,23 @@ mark_as_advanced(CYCLES_TEST_DEVICES)
 mark_as_advanced(WITH_CYCLES_TEST_OSL)
 
 # NVIDIA CUDA & OptiX
-if(NOT APPLE AND NOT (WIN32 AND CMAKE_SYSTEM_PROCESSOR STREQUAL "ARM64"))
+if (NOT APPLE AND NOT (WIN32 AND CMAKE_SYSTEM_PROCESSOR STREQUAL "ARM64"))
   option(WITH_CYCLES_DEVICE_CUDA "Enable Cycles NVIDIA CUDA compute support" ON)
   option(WITH_CYCLES_DEVICE_OPTIX "Enable Cycles NVIDIA OptiX support" ON)
   mark_as_advanced(WITH_CYCLES_DEVICE_CUDA)
 
   option(WITH_CYCLES_CUDA_BINARIES "Build Cycles NVIDIA CUDA binaries" OFF)
   set(CYCLES_CUDA_BINARIES_ARCH
-    sm_50 sm_52 sm_60 sm_70 sm_75 sm_86 sm_120 compute_75
-    CACHE STRING "CUDA architectures to build binaries for"
+          sm_50 sm_52 sm_60 sm_70 sm_75 sm_86 sm_120 compute_75
+          CACHE STRING "CUDA architectures to build binaries for"
   )
   option(WITH_CYCLES_CUDA_BUILD_SERIAL "\
 Build cubins one after another (useful on machines with limited RAM)"
-    OFF
+          OFF
   )
   option(WITH_CUDA_DYNLOAD "\
 Dynamically load CUDA libraries at runtime (for developers, makes cuda-gdb work)"
-    ON
+          ON
   )
 
   set(OPTIX_ROOT_DIR "" CACHE PATH "\
@@ -673,39 +696,39 @@ When set, this path will be used at runtime to compile OptiX kernels."
   mark_as_advanced(WITH_CUDA_DYNLOAD)
   mark_as_advanced(OPTIX_ROOT_DIR)
   mark_as_advanced(CYCLES_RUNTIME_OPTIX_ROOT_DIR)
-endif()
+endif ()
 
 # AMD HIP
-if(NOT APPLE AND NOT (WIN32 AND CMAKE_SYSTEM_PROCESSOR STREQUAL "ARM64"))
+if (NOT APPLE AND NOT (WIN32 AND CMAKE_SYSTEM_PROCESSOR STREQUAL "ARM64"))
   option(WITH_CYCLES_DEVICE_HIP "Enable Cycles AMD HIP support" ON)
   option(WITH_CYCLES_HIP_BINARIES "Build Cycles AMD HIP binaries" OFF)
   # We only support RDNA1 (gfx101X) and newer.
   # Vega and older generations have rendering artifacts and crashing issues.
   set(CYCLES_HIP_BINARIES_ARCH
-    gfx1010 gfx1011 gfx1012
-    gfx1030 gfx1031 gfx1032 gfx1034 gfx1035 gfx1036
-    gfx1100 gfx1101 gfx1102 gfx1103 gfx1150 gfx1151 gfx1152
-    gfx1200 gfx1201
-    CACHE STRING "AMD HIP architectures to build binaries for"
+          gfx1010 gfx1011 gfx1012
+          gfx1030 gfx1031 gfx1032 gfx1034 gfx1035 gfx1036
+          gfx1100 gfx1101 gfx1102 gfx1103 gfx1150 gfx1151 gfx1152
+          gfx1200 gfx1201
+          CACHE STRING "AMD HIP architectures to build binaries for"
   )
   mark_as_advanced(WITH_CYCLES_DEVICE_HIP)
   mark_as_advanced(CYCLES_HIP_BINARIES_ARCH)
 
   option(WITH_CYCLES_DEVICE_HIPRT "Enable Cycles AMD HIPRT support" OFF)
   mark_as_advanced(WITH_CYCLES_DEVICE_HIPRT)
-endif()
+endif ()
 
 # Apple Metal
-if(APPLE)
+if (APPLE)
   option(WITH_CYCLES_DEVICE_METAL "Enable Cycles Apple Metal compute support" ON)
-endif()
+endif ()
 
 # oneAPI
-if(NOT APPLE AND NOT (WIN32 AND CMAKE_SYSTEM_PROCESSOR STREQUAL "ARM64"))
+if (NOT APPLE AND NOT (WIN32 AND CMAKE_SYSTEM_PROCESSOR STREQUAL "ARM64"))
   option(WITH_CYCLES_DEVICE_ONEAPI "Enable Cycles oneAPI compute support" OFF)
   option(WITH_CYCLES_ONEAPI_BINARIES "\
 Enable Ahead-Of-Time compilation for Cycles oneAPI device"
-    OFF
+          OFF
   )
 
   # https://www.intel.com/content/www/us/en/develop/documentation/oneapi-dpcpp-cpp-compiler-dev-guide-and-reference/top/compilation/ahead-of-time-compilation.html
@@ -722,7 +745,7 @@ oneAPI targets to build AOT binaries for"
 
   mark_as_advanced(CYCLES_ONEAPI_INTEL_BINARIES_ARCH)
   mark_as_advanced(CYCLES_ONEAPI_SYCL_TARGETS)
-endif()
+endif ()
 
 # Draw Manager
 option(WITH_DRAW_DEBUG "Add extra debug capabilities to Draw Manager" OFF)
@@ -744,84 +767,84 @@ mark_as_advanced(WITH_ASSERT_ABORT)
 option(WITH_ASSERT_RELEASE "Build with asserts enabled even for non-debug configurations" OFF)
 mark_as_advanced(WITH_ASSERT_RELEASE)
 
-if(UNIX OR (CMAKE_GENERATOR MATCHES "^Visual Studio.+"))
+if (UNIX OR (CMAKE_GENERATOR MATCHES "^Visual Studio.+"))
   option(WITH_CLANG_TIDY "\
 Use Clang Tidy to analyze the source code \
 (only enable for development on Linux using Clang, or Windows using the Visual Studio IDE)"
-    OFF
+          OFF
   )
   mark_as_advanced(WITH_CLANG_TIDY)
-endif()
+endif ()
 
 option(WITH_TBB "\
 Enable multi-threading. TBB is also required for features such as Cycles, OpenVDB and USD"
-  ON
+        ON
 )
 
 # TBB malloc is only supported:
 # - On MS-Windows.
 # - On Unix/Linux.
-if((WIN32 AND NOT CMAKE_SYSTEM_PROCESSOR STREQUAL "ARM64") OR (UNIX AND NOT APPLE))
+if ((WIN32 AND NOT CMAKE_SYSTEM_PROCESSOR STREQUAL "ARM64") OR (UNIX AND NOT APPLE))
   option(WITH_TBB_MALLOC_PROXY "Enable the TBB malloc replacement" ON)
-endif()
+endif ()
 
 option(WITH_EXPERIMENTAL_FEATURES "Enable experimental features" ON)
 
 # This should be turned off when Blender enter beta/rc/release
-if("${BLENDER_VERSION_CYCLE}" STREQUAL "alpha" AND WITH_EXPERIMENTAL_FEATURES)
+if ("${BLENDER_VERSION_CYCLE}" STREQUAL "alpha" AND WITH_EXPERIMENTAL_FEATURES)
   set(WITH_EXPERIMENTAL_FEATURES ON)
-else()
+else ()
   set(WITH_EXPERIMENTAL_FEATURES OFF)
-endif()
+endif ()
 
 # Unit testing
 option(WITH_GTESTS "Enable GTest unit testing" OFF)
 option(WITH_GPU_RENDER_TESTS "\
 Enable GPU render related unit testing (EEVEE, Workbench and Grease Pencil)"
-  OFF
+        OFF
 )
 option(WITH_GPU_RENDER_TESTS_VULKAN "\
 Enable GPU render related unit testing using Vulkan"
-  OFF
+        OFF
 )
 mark_as_advanced(WITH_GPU_RENDER_TESTS_VULKAN)
 option(WITH_GPU_RENDER_TESTS_HEADED "\
 Enable GPU render related unit testing that doesn't work in background mode. \
 These tests require an environment with a display server to run. \
 Requires WITH_GPU_RENDER_TESTS "
-  OFF
+        OFF
 )
 mark_as_advanced(WITH_GPU_RENDER_TESTS_HEADED)
 option(WITH_GPU_BACKEND_TESTS "\
 Enable GPU backend related unit testing"
-  OFF
+        OFF
 )
 option(WITH_GPU_DRAW_TESTS "\
 Enable GPU drawing related unit testing (draw manager)"
-  OFF
+        OFF
 )
 option(WITH_GPU_COMPOSITOR_TESTS "Enable regression testing for GPU compositor" OFF)
 option(WITH_GPU_MESH_PAINT_TESTS "\
 Enable visual render-based regression testing for mesh painting"
-  OFF
+        OFF
 )
 option(WITH_UI_TESTS "\
 Enable user-interface tests (Experimental)"
-  OFF
+        OFF
 )
-if(UNIX AND NOT (APPLE OR HAIKU))
+if (UNIX AND NOT (APPLE OR HAIKU))
   # Headless is preferable as opening windows on the developers computer
   # prevents the system being used while tests run. It's also unreliable,
   # where tiling compositors ignore the window size causing some tests to fail.
   set(_option_default OFF)
-  if(WITH_GHOST_WAYLAND)
+  if (WITH_GHOST_WAYLAND)
     set(_option_default ON)
-  endif()
+  endif ()
   option(WITH_UI_TESTS_HEADLESS "\
 Enable user-interface tests using a headless display server. \
 Currently this depends on WITH_GHOST_WAYLAND and the weston compositor \
 (Experimental)"
-    ${_option_default}
+          ${_option_default}
   )
   unset(_option_default)
 
@@ -829,18 +852,18 @@ Currently this depends on WITH_GHOST_WAYLAND and the weston compositor \
 Enable sanity check tests for the linux official release. \
 These test are only relevant for checking that our official Linux releases are portable and \
 packaged properly. For example that we don't link to any unexpected system libraries."
-    OFF
+          OFF
   )
-else()
+else ()
   set(WITH_UI_TESTS_HEADLESS OFF)
   # TODO: We should probably add more sanity checks for Windows and Mac as well
   set(WITH_LINUX_OFFICIAL_RELEASE_TESTS OFF)
-endif()
+endif ()
 
 option(WITH_UI_TESTS_VULKAN "\
 Enable UI tests using the Vulkan backend. \
 Requires WITH_UI_TESTS and WITH_GPU_RENDER_TESTS_VULKAN."
-  ON
+        ON
 )
 mark_as_advanced(WITH_UI_TESTS_VULKAN)
 
@@ -848,7 +871,7 @@ option(WITH_TESTS_EXPERIMENTAL "\
 Run tests marked as experimental. \
 These tests are labeled as such due to long runtime, flakey results,
 or other issues that make them unsuitable for blocking a build on."
-  OFF
+        OFF
 )
 mark_as_advanced(WITH_TESTS_EXPERIMENTAL)
 
@@ -857,14 +880,14 @@ mark_as_advanced(WITH_TESTS_EXPERIMENTAL)
 # test per Blender instance could give much better clues about the root of the problem.
 option(WITH_TESTS_BATCHED "\
 Run multiple tests in a single Blender invocation, for faster test execution"
-  ON
+        ON
 )
 mark_as_advanced(WITH_TESTS_BATCHED)
 
 option(WITH_TESTS_SINGLE_BINARY "\
 Link GTest tests into a single binary. \
 For faster overall build and less disk space, but slower individual test build"
-  ON
+        ON
 )
 mark_as_advanced(WITH_TESTS_SINGLE_BINARY)
 
@@ -877,7 +900,7 @@ mark_as_advanced(TEST_PYTHON_EXE)
 option(WITH_SYSTEM_PYTHON_TESTS "\
 Enable tests validating some build-related scripts against the 'system' version of Python \
 (buildbots currently can use significantly older versions of Python than Blender's)"
-  OFF
+        OFF
 )
 mark_as_advanced(WITH_SYSTEM_PYTHON_TESTS)
 # We could use `find_package (Python3 COMPONENTS Interpreter)` to set that value automatically.
@@ -891,9 +914,9 @@ mark_as_advanced(TEST_SYSTEM_PYTHON_EXE)
 
 
 # Documentation
-if(UNIX AND NOT APPLE)
+if (UNIX AND NOT APPLE)
   option(WITH_DOC_MANPAGE "Create a manual page (Unix manpage)" OFF)
-endif()
+endif ()
 
 
 # GPU Module
@@ -902,18 +925,18 @@ option(WITH_RENDERDOC "Use RenderDoc API to capture frames" OFF)
 option(WITH_GPU_SHADER_ASSERT "\
 Globally enable in-shader asserts.
 (Requires a debug build or setting GPU_FORCE_ENABLE_SHADER_PRINTF to 1)"
-  OFF
+        OFF
 )
 
 mark_as_advanced(
-  WITH_RENDERDOC
-  WITH_GPU_SHADER_ASSERT
+        WITH_RENDERDOC
+        WITH_GPU_SHADER_ASSERT
 )
 
 option(WITH_GPU_SHADER_CPP_COMPILATION "\
 Compile shaders using C++. \
 Allows testing shader compilation offline and enables C++ IDE support for shader code"
-  ON
+        ON
 )
 mark_as_advanced(WITH_GPU_SHADER_CPP_COMPILATION)
 
@@ -923,69 +946,69 @@ option(WITH_TRACY "\
 Enable profiling via the Tracy Frame Profiler. \
 This option adds a `tracy_profiler` target for building the profiler GUI front-end. \
 Requires internet access."
-  OFF
+        OFF
 )
 mark_as_advanced(WITH_TRACY)
 
 
 # OpenGL
-if(NOT APPLE)
+if (NOT APPLE)
   option(WITH_OPENGL_BACKEND "Enable OpenGL support as graphics backend" ON)
   mark_as_advanced(WITH_OPENGL_BACKEND)
-else()
+else ()
   set(WITH_OPENGL_BACKEND OFF)
-endif()
+endif ()
 
 # Vulkan
-if(NOT APPLE)
+if (NOT APPLE)
   option(WITH_VULKAN_BACKEND "Enable Vulkan as graphics backend" ON)
   mark_as_advanced(WITH_VULKAN_BACKEND)
-else()
+else ()
   option(WITH_VULKAN_BACKEND "Enable Vulkan as graphics backend (development option)" OFF)
   mark_as_advanced(WITH_VULKAN_BACKEND)
-endif()
+endif ()
 
 # Metal
-if(APPLE)
+if (APPLE)
   option(WITH_METAL_BACKEND "\
 Use Metal for graphics instead of (or as well as) OpenGL on macOS."
-    ON
+          ON
   )
   mark_as_advanced(WITH_METAL_BACKEND)
-else()
+else ()
   set(WITH_METAL_BACKEND OFF)
-endif()
+endif ()
 
-if(WIN32)
+if (WIN32)
   getDefaultWindowsPrefixBase(CMAKE_GENERIC_PROGRAM_FILES)
   set(CPACK_INSTALL_PREFIX ${CMAKE_GENERIC_PROGRAM_FILES}/)
-endif()
+endif ()
 
 option(WITH_STRSIZE_DEBUG "\
 Ensure string operations on fixed size buffers \
 (works well with \"WITH_COMPILER_ASAN\" & valgrind to detect incorrect buffer size arguments)"
-  OFF)
+        OFF)
 mark_as_advanced(WITH_STRSIZE_DEBUG)
 
 # Compiler tool-chain.
-if(UNIX AND NOT APPLE)
-  if((CMAKE_C_COMPILER_ID STREQUAL "GNU") OR (CMAKE_C_COMPILER_ID MATCHES "Clang"))
+if (UNIX AND NOT APPLE)
+  if ((CMAKE_C_COMPILER_ID STREQUAL "GNU") OR (CMAKE_C_COMPILER_ID MATCHES "Clang"))
     option(WITH_LINKER_LLD "Use ld.lld linker which is usually faster than ld.bfd" ON)
     mark_as_advanced(WITH_LINKER_LLD)
     option(WITH_LINKER_MOLD "Use ld.mold linker which is usually faster than ld.bfd & ld.lld" ON)
     mark_as_advanced(WITH_LINKER_MOLD)
-  endif()
-endif()
+  endif ()
+endif ()
 
 option(WITH_COMPILER_ASAN "\
 Build and link against address sanitizer (only for Debug & RelWithDebInfo targets)."
-  OFF
+        OFF
 )
 mark_as_advanced(WITH_COMPILER_ASAN)
 option(WITH_COMPILER_ASAN_EXTERN "\
 Build `extern` dependencies with address sanitizer when WITH_COMPILER_ASAN is on. \
 Can cause linking issues due to too large binary size."
-  OFF
+        OFF
 )
 mark_as_advanced(WITH_COMPILER_ASAN_EXTERN)
 # Note: Using TBBMALLOC allocator seems to be fully compatible with current sanitizers
@@ -995,59 +1018,59 @@ set_and_warn_incompatible(WITH_COMPILER_ASAN_EXTERN WITH_MEM_VALGRIND OFF)
 
 option(WITH_COMPILER_CODE_COVERAGE "\
 Build and link with code coverage support (only for Debug targets)."
-  OFF
+        OFF
 )
 mark_as_advanced(WITH_COMPILER_CODE_COVERAGE)
 
-if(WITH_COMPILER_CODE_COVERAGE)
-  if(CMAKE_C_COMPILER_ID STREQUAL "GNU")
+if (WITH_COMPILER_CODE_COVERAGE)
+  if (CMAKE_C_COMPILER_ID STREQUAL "GNU")
     set(_code_coverage_defaults "--coverage")
-  elseif(CMAKE_C_COMPILER_ID MATCHES "Clang")
+  elseif (CMAKE_C_COMPILER_ID MATCHES "Clang")
     get_filename_component(COMPILER_DIRECTORY ${CMAKE_CXX_COMPILER} DIRECTORY)
     find_program(LLVM_COV "llvm-cov" ${COMPILER_DIRECTORY} NO_DEFAULT_PATH)
     find_program(LLVM_PROFDATA "llvm-profdata" ${COMPILER_DIRECTORY} NO_DEFAULT_PATH)
-    if(NOT LLVM_COV OR NOT LLVM_PROFDATA)
+    if (NOT LLVM_COV OR NOT LLVM_PROFDATA)
       message(WARNING
-        "Could not find code coverage tools, disabling code coverage. "
-        "You may explicitly specify LLVM_COV and LLVM_PROFDATA to work around this warning."
+              "Could not find code coverage tools, disabling code coverage. "
+              "You may explicitly specify LLVM_COV and LLVM_PROFDATA to work around this warning."
       )
       set(WITH_COMPILER_CODE_COVERAGE OFF)
-    else()
+    else ()
       set(_code_coverage_defaults "-fprofile-instr-generate -fcoverage-mapping")
-    endif()
-  else()
+    endif ()
+  else ()
     message(WARNING
-      "Unsupported compiler ${CMAKE_C_COMPILER_ID} for WITH_COMPILER_CODE_COVERAGE, disabling."
+            "Unsupported compiler ${CMAKE_C_COMPILER_ID} for WITH_COMPILER_CODE_COVERAGE, disabling."
     )
     set(WITH_COMPILER_CODE_COVERAGE OFF)
-  endif()
+  endif ()
 
   # The code above could have disabled the feature, so check again.
-  if(WITH_COMPILER_CODE_COVERAGE)
+  if (WITH_COMPILER_CODE_COVERAGE)
     set(COMPILER_CODE_COVERAGE_CFLAGS
-      ${_code_coverage_defaults} CACHE STRING
-      "C flags for code coverage"
+            ${_code_coverage_defaults} CACHE STRING
+            "C flags for code coverage"
     )
     mark_as_advanced(COMPILER_CODE_COVERAGE_CFLAGS)
     set(COMPILER_CODE_COVERAGE_CXXFLAGS
-      ${_code_coverage_defaults} CACHE STRING
-      "C++ flags for code coverage"
+            ${_code_coverage_defaults} CACHE STRING
+            "C++ flags for code coverage"
     )
     mark_as_advanced(COMPILER_CODE_COVERAGE_CXXFLAGS)
-    if(CMAKE_C_COMPILER_ID MATCHES "Clang")
+    if (CMAKE_C_COMPILER_ID MATCHES "Clang")
       set(_code_coverage_dir_default "${CMAKE_BINARY_DIR}/coverage")
       set(COMPILER_CODE_COVERAGE_DATA_DIR ${_code_coverage_dir_default} CACHE STRING
-        "Directory for code coverage data"
+              "Directory for code coverage data"
       )
       mark_as_advanced(COMPILER_CODE_COVERAGE_DATA_DIR)
       unset(_code_coverage_dir_default)
-    endif()
+    endif ()
     unset(_code_coverage_defaults)
-  endif()
-endif()
+  endif ()
+endif ()
 
-if((CMAKE_C_COMPILER_ID STREQUAL "GNU") OR (CMAKE_C_COMPILER_ID MATCHES "Clang"))
-  if(WITH_COMPILER_ASAN)
+if ((CMAKE_C_COMPILER_ID STREQUAL "GNU") OR (CMAKE_C_COMPILER_ID MATCHES "Clang"))
+  if (WITH_COMPILER_ASAN)
     set(_asan_defaults "\
 -fsanitize=address \
 -fsanitize=bool \
@@ -1066,23 +1089,23 @@ if((CMAKE_C_COMPILER_ID STREQUAL "GNU") OR (CMAKE_C_COMPILER_ID MATCHES "Clang")
     # correctly track the source otherwise.
     string(APPEND _asan_defaults " -fno-omit-frame-pointer")
 
-    if(MSVC)
+    if (MSVC)
       # clang-cl doesn't support all sanitizers, but leak and object-size give errors/warnings.
       set(_asan_defaults "${_asan_defaults}")
-    elseif(APPLE)
+    elseif (APPLE)
       # AppleClang doesn't support all sanitizers, but leak gives error.
       # Build type is not known for multi-config generator, so don't add object-size sanitizer.
-      if(CMAKE_BUILD_TYPE STREQUAL "Debug" OR GENERATOR_IS_MULTI_CONFIG)
+      if (CMAKE_BUILD_TYPE STREQUAL "Debug" OR GENERATOR_IS_MULTI_CONFIG)
         # Silence the warning that object-size is not effective in -O0.
         set(_asan_defaults "${_asan_defaults}")
-      else()
+      else ()
         string(APPEND _asan_defaults " -fsanitize=object-size")
-      endif()
-    elseif(CMAKE_C_COMPILER_ID STREQUAL "GNU")
+      endif ()
+    elseif (CMAKE_C_COMPILER_ID STREQUAL "GNU")
       string(APPEND _asan_defaults " -fsanitize=leak -fsanitize=object-size")
-    else()
+    else ()
       string(APPEND _asan_defaults " -fsanitize=leak")
-    endif()
+    endif ()
 
     set(COMPILER_ASAN_CFLAGS "${_asan_defaults}" CACHE STRING "C flags for address sanitizer")
     mark_as_advanced(COMPILER_ASAN_CFLAGS)
@@ -1091,48 +1114,48 @@ if((CMAKE_C_COMPILER_ID STREQUAL "GNU") OR (CMAKE_C_COMPILER_ID MATCHES "Clang")
 
     unset(_asan_defaults)
 
-    if(MSVC)
+    if (MSVC)
       find_library(
-        COMPILER_ASAN_LIBRARY NAMES clang_rt.asan-x86_64
-        PATHS
-        [HKEY_LOCAL_MACHINE\\SOFTWARE\\Wow6432Node\\LLVM\\LLVM;]/lib/clang/7.0.0/lib/windows
-        [HKEY_LOCAL_MACHINE\\SOFTWARE\\Wow6432Node\\LLVM\\LLVM;]/lib/clang/6.0.0/lib/windows
+              COMPILER_ASAN_LIBRARY NAMES clang_rt.asan-x86_64
+              PATHS
+              [HKEY_LOCAL_MACHINE\\SOFTWARE\\Wow6432Node\\LLVM\\LLVM;]/lib/clang/7.0.0/lib/windows
+              [HKEY_LOCAL_MACHINE\\SOFTWARE\\Wow6432Node\\LLVM\\LLVM;]/lib/clang/6.0.0/lib/windows
       )
       mark_as_advanced(COMPILER_ASAN_LIBRARY)
-    elseif(APPLE)
+    elseif (APPLE)
       execute_process(COMMAND ${CMAKE_CXX_COMPILER}
-        -print-file-name=lib
-        OUTPUT_VARIABLE CLANG_LIB_DIR
+              -print-file-name=lib
+              OUTPUT_VARIABLE CLANG_LIB_DIR
       )
       string(STRIP "${CLANG_LIB_DIR}" CLANG_LIB_DIR)
       find_library(
-        COMPILER_ASAN_LIBRARY
-        NAMES
-          libclang_rt.asan_osx_dynamic.dylib
-        PATHS
-          "${CLANG_LIB_DIR}/darwin/"
+              COMPILER_ASAN_LIBRARY
+              NAMES
+              libclang_rt.asan_osx_dynamic.dylib
+              PATHS
+              "${CLANG_LIB_DIR}/darwin/"
       )
       unset(CLANG_LIB_DIR)
       mark_as_advanced(COMPILER_ASAN_LIBRARY)
-    elseif(CMAKE_C_COMPILER_ID STREQUAL "GNU")
+    elseif (CMAKE_C_COMPILER_ID STREQUAL "GNU")
       find_library(
-        COMPILER_ASAN_LIBRARY asan ${CMAKE_C_IMPLICIT_LINK_DIRECTORIES}
+              COMPILER_ASAN_LIBRARY asan ${CMAKE_C_IMPLICIT_LINK_DIRECTORIES}
       )
       mark_as_advanced(COMPILER_ASAN_LIBRARY)
-    endif()
+    endif ()
 
-  endif()
-endif()
+  endif ()
+endif ()
 
-if((CMAKE_C_COMPILER_ID STREQUAL "GNU") OR (CMAKE_C_COMPILER_ID MATCHES "Clang"))
+if ((CMAKE_C_COMPILER_ID STREQUAL "GNU") OR (CMAKE_C_COMPILER_ID MATCHES "Clang"))
   option(WITH_COMPILER_SHORT_FILE_MACRO "\
 Make paths in macros like __FILE__ relative to top level source and build directories."
-    ON
+          ON
   )
   mark_as_advanced(WITH_COMPILER_SHORT_FILE_MACRO)
-endif()
+endif ()
 
-if(WIN32)
+if (WIN32)
   # Use hardcoded paths or find_package to find externals
   option(WITH_WINDOWS_FIND_MODULES "Use find_package to locate libraries" OFF)
   mark_as_advanced(WITH_WINDOWS_FIND_MODULES)
@@ -1146,11 +1169,11 @@ if(WIN32)
   # work. So for now rather than removing this functionality
   # completely, just disable it.
 
-  if(WINDOWS_PYTHON_DEBUG)
+  if (WINDOWS_PYTHON_DEBUG)
     # No need for a python version check here, anything over python 3.6 isn't working.
     message(WARNING "Unsupported python version for VS debugger, disabling WINDOWS_PYTHON_DEBUG")
     set(WINDOWS_PYTHON_DEBUG OFF)
-  endif()
+  endif ()
 
   # option(WINDOWS_PYTHON_DEBUG "\
   # Include the files needed for debugging python scripts with visual studio 2017+."
@@ -1160,12 +1183,12 @@ if(WIN32)
 
   option(WITH_WINDOWS_BUNDLE_CRT "Bundle the C runtime for install free distribution." ON)
   mark_as_advanced(WITH_WINDOWS_BUNDLE_CRT)
-  if(WITH_WINDOWS_BUNDLE_CRT AND
-     CMAKE_VERSION VERSION_LESS "4.2.0" AND
-     MSVC_VERSION GREATER_EQUAL 1950)
+  if (WITH_WINDOWS_BUNDLE_CRT AND
+          CMAKE_VERSION VERSION_LESS "4.2.0" AND
+          MSVC_VERSION GREATER_EQUAL 1950)
     message(WARNING "VS2026 not supported on this CMAKE version: WITH_WINDOWS_BUNDLE_CRT will be disabled")
     set(WITH_WINDOWS_BUNDLE_CRT OFF)
-  endif()
+  endif ()
   option(WITH_WINDOWS_EXTERNAL_MANIFEST "Use external manifest files" OFF)
   mark_as_advanced(WITH_WINDOWS_EXTERNAL_MANIFEST)
 
@@ -1174,51 +1197,51 @@ if(WIN32)
 
   option(WITH_WINDOWS_RELEASE_PDB "\
 Generate a pdb file for client side stacktraces for release builds"
-    ON
+          ON
   )
   mark_as_advanced(WITH_WINDOWS_RELEASE_PDB)
 
   option(WITH_WINDOWS_RELEASE_STRIPPED_PDB "Use a stripped PDB file for release builds" ON)
   mark_as_advanced(WITH_WINDOWS_RELEASE_STRIPPED_PDB)
 
-endif()
+endif ()
 
-if(WIN32 OR XCODE)
+if (WIN32 OR XCODE)
   option(IDE_GROUP_SOURCES_IN_FOLDERS "\
 Organize the source files in filters matching the source directory."
-    ON
+          ON
   )
   mark_as_advanced(IDE_GROUP_SOURCES_IN_FOLDERS)
 
   option(IDE_GROUP_PROJECTS_IN_FOLDERS "\
 Organize the projects according to source directory structure."
-    ON
+          ON
   )
   mark_as_advanced(IDE_GROUP_PROJECTS_IN_FOLDERS)
 
-  if(IDE_GROUP_PROJECTS_IN_FOLDERS)
+  if (IDE_GROUP_PROJECTS_IN_FOLDERS)
     set_property(GLOBAL PROPERTY USE_FOLDERS ON)
-  endif()
-endif()
+  endif ()
+endif ()
 
-if(UNIX)
+if (UNIX)
   # See WITH_WINDOWS_SCCACHE for Windows.
   option(WITH_COMPILER_CCACHE "\
 Use ccache to improve rebuild times (Works with Ninja, Makefiles and Xcode)"
-    OFF
+          OFF
   )
   mark_as_advanced(WITH_COMPILER_CCACHE)
-endif()
+endif ()
 
 # The following only works with the Ninja generator in CMake >= 3.0.
-if("${CMAKE_GENERATOR}" MATCHES "Ninja")
+if ("${CMAKE_GENERATOR}" MATCHES "Ninja")
   option(WITH_NINJA_POOL_JOBS "\
 Enable Ninja pools of jobs, to try to ease building on machines with 16GB of RAM or less \
 (if not yet defined, will try to set best values based on detected machine specifications)."
-    ON
+          ON
   )
   mark_as_advanced(WITH_NINJA_POOL_JOBS)
-endif()
+endif ()
 
 # Installation process.
 set(POSTINSTALL_SCRIPT "" CACHE FILEPATH "Run given CMake script after installation process")
@@ -1232,68 +1255,67 @@ mark_as_advanced(POSTCONFIGURE_SCRIPT)
 # end option(...)
 
 
-
 # By default we want to install to the directory we are compiling our executables
 # unless specified otherwise, which we currently do not allow
-if(CMAKE_INSTALL_PREFIX_INITIALIZED_TO_DEFAULT)
-  if(WIN32)
+if (CMAKE_INSTALL_PREFIX_INITIALIZED_TO_DEFAULT)
+  if (WIN32)
     set(CMAKE_INSTALL_PREFIX ${EXECUTABLE_OUTPUT_PATH}/\${BUILD_TYPE} CACHE PATH "\
 default install path"
-      FORCE
+            FORCE
     )
-  elseif(APPLE)
+  elseif (APPLE)
     set(CMAKE_INSTALL_PREFIX ${EXECUTABLE_OUTPUT_PATH}/\${BUILD_TYPE} CACHE PATH "\
 default install path"
-      FORCE
+            FORCE
     )
-  else()
-    if(WITH_INSTALL_PORTABLE)
+  else ()
+    if (WITH_INSTALL_PORTABLE)
       set(CMAKE_INSTALL_PREFIX ${EXECUTABLE_OUTPUT_PATH} CACHE PATH "default install path" FORCE)
-    endif()
-  endif()
-endif()
+    endif ()
+  endif ()
+endif ()
 
 # Effective install path including config directory, as a generator expression.
 get_property(GENERATOR_IS_MULTI_CONFIG GLOBAL PROPERTY GENERATOR_IS_MULTI_CONFIG)
-if(GENERATOR_IS_MULTI_CONFIG)
+if (GENERATOR_IS_MULTI_CONFIG)
   string(
-    REPLACE "\${BUILD_TYPE}" "$<CONFIG>"
-    CMAKE_INSTALL_PREFIX_WITH_CONFIG ${CMAKE_INSTALL_PREFIX}
+          REPLACE "\${BUILD_TYPE}" "$<CONFIG>"
+          CMAKE_INSTALL_PREFIX_WITH_CONFIG ${CMAKE_INSTALL_PREFIX}
   )
-else()
+else ()
   string(
-    REPLACE "\${BUILD_TYPE}" ""
-    CMAKE_INSTALL_PREFIX_WITH_CONFIG ${CMAKE_INSTALL_PREFIX}
+          REPLACE "\${BUILD_TYPE}" ""
+          CMAKE_INSTALL_PREFIX_WITH_CONFIG ${CMAKE_INSTALL_PREFIX}
   )
-endif()
+endif ()
 
 
 # Apple
-if(APPLE)
+if (APPLE)
   include(platform_apple_xcode)
 
   option(WITH_LEGACY_MACOS_X64_LINKER "\
 Use legacy macOS linker on x64 platform. Minutes slower, but emits fewer warnings."
-    OFF
+          OFF
   )
   mark_as_advanced(WITH_LEGACY_MACOS_X64_LINKER)
-endif()
+endif ()
 
 # -----------------------------------------------------------------------------
 # Check for Conflicting/Unsupported Configurations
 
 option(WITH_STRICT_BUILD_OPTIONS "\
 When requirements for a build option are not met, error instead of disabling the option."
-  OFF
+        OFF
 )
 
-if(NOT WITH_BLENDER AND NOT WITH_CYCLES_STANDALONE AND NOT WITH_CYCLES_HYDRA_RENDER_DELEGATE)
+if (NOT WITH_BLENDER AND NOT WITH_CYCLES_STANDALONE AND NOT WITH_CYCLES_HYDRA_RENDER_DELEGATE)
   message(FATAL_ERROR
-    "At least one of WITH_BLENDER or WITH_CYCLES_STANDALONE "
-    "or WITH_CYCLES_HYDRA_RENDER_DELEGATE "
-    "must be enabled, nothing to do!"
+          "At least one of WITH_BLENDER or WITH_CYCLES_STANDALONE "
+          "or WITH_CYCLES_HYDRA_RENDER_DELEGATE "
+          "must be enabled, nothing to do!"
   )
-endif()
+endif ()
 
 # Doesn't make too much sense to check if the CPU supports our default SIMD options if they are
 # turned off.
@@ -1307,28 +1329,28 @@ set_and_warn_dependency(WITH_AUDASPACE WITH_SDL_AUDIO OFF)
 set_and_warn_dependency(WITH_AUDASPACE WITH_WASAPI OFF)
 
 # python module, needs some different options
-if(WITH_PYTHON_MODULE AND WITH_PYTHON_INSTALL)
+if (WITH_PYTHON_MODULE AND WITH_PYTHON_INSTALL)
   message(FATAL_ERROR "WITH_PYTHON_MODULE requires WITH_PYTHON_INSTALL to be OFF")
-endif()
+endif ()
 
-set_and_warn_dependency(WITH_PYTHON WITH_CYCLES        OFF)
-set_and_warn_dependency(WITH_PYTHON WITH_DRACO         OFF)
+set_and_warn_dependency(WITH_PYTHON WITH_CYCLES OFF)
+set_and_warn_dependency(WITH_PYTHON WITH_DRACO OFF)
 set_and_warn_dependency(WITH_PYTHON WITH_MESHOPTIMIZER OFF)
-set_and_warn_dependency(WITH_PYTHON WITH_MOD_FLUID     OFF)
+set_and_warn_dependency(WITH_PYTHON WITH_MOD_FLUID OFF)
 
-if(WITH_CYCLES)
-  set_and_warn_dependency(WITH_PUGIXML WITH_CYCLES_OSL          OFF)
-  set_and_warn_dependency(WITH_PUGIXML WITH_CYCLES_STANDALONE   OFF)
-  set_and_warn_dependency(WITH_CYCLES_OSL WITH_CYCLES_TEST_OSL  OFF)
-endif()
+if (WITH_CYCLES)
+  set_and_warn_dependency(WITH_PUGIXML WITH_CYCLES_OSL OFF)
+  set_and_warn_dependency(WITH_PUGIXML WITH_CYCLES_STANDALONE OFF)
+  set_and_warn_dependency(WITH_CYCLES_OSL WITH_CYCLES_TEST_OSL OFF)
+endif ()
 
-set_and_warn_dependency(WITH_TBB WITH_CYCLES            OFF)
-set_and_warn_dependency(WITH_TBB WITH_USD               OFF)
-set_and_warn_dependency(WITH_TBB WITH_OPENVDB           OFF)
-set_and_warn_dependency(WITH_TBB WITH_MOD_FLUID         OFF)
+set_and_warn_dependency(WITH_TBB WITH_CYCLES OFF)
+set_and_warn_dependency(WITH_TBB WITH_USD OFF)
+set_and_warn_dependency(WITH_TBB WITH_OPENVDB OFF)
+set_and_warn_dependency(WITH_TBB WITH_MOD_FLUID OFF)
 
 # NanoVDB requires OpenVDB to convert the data structure
-set_and_warn_dependency(WITH_OPENVDB WITH_NANOVDB       OFF)
+set_and_warn_dependency(WITH_OPENVDB WITH_NANOVDB OFF)
 
 # Hydra requires USD.
 set_and_warn_dependency(WITH_USD WITH_HYDRA OFF)
@@ -1337,73 +1359,73 @@ set_and_warn_dependency(WITH_USD WITH_HYDRA OFF)
 set_and_warn_dependency(WITH_FFTW3 WITH_MOD_OCEANSIM OFF)
 set_and_warn_dependency(WITH_FFTW3 WITH_RUBBERBAND OFF)
 
-if(NOT WITH_CYCLES)
+if (NOT WITH_CYCLES)
   set(WITH_CYCLES_OSL OFF)
-endif()
+endif ()
 
 # don't store paths to libs for portable distribution
-if(WITH_INSTALL_PORTABLE)
+if (WITH_INSTALL_PORTABLE)
   set(CMAKE_SKIP_BUILD_RPATH TRUE)
-endif()
+endif ()
 
-if(UNIX AND NOT (APPLE OR HAIKU))
+if (UNIX AND NOT (APPLE OR HAIKU))
   set_and_warn_incompatible(WITH_HEADLESS WITH_GHOST_WAYLAND OFF)
   set_and_warn_incompatible(WITH_HEADLESS WITH_GHOST_X11 OFF)
-endif()
+endif ()
 set_and_warn_incompatible(WITH_HEADLESS WITH_GHOST_SDL OFF)
 
-if(WITH_INPUT_IME)
+if (WITH_INPUT_IME)
   set_and_warn_incompatible(WITH_HEADLESS WITH_INPUT_IME OFF)
   set_and_warn_incompatible(WITH_GHOST_SDL WITH_INPUT_IME OFF)
-endif()
+endif ()
 
 set_and_warn_incompatible(WITH_HEADLESS WITH_XR_OPENXR OFF)
 set_and_warn_incompatible(WITH_GHOST_SDL WITH_XR_OPENXR OFF)
 
-if(WITH_UI_TESTS_HEADLESS)
+if (WITH_UI_TESTS_HEADLESS)
   set_and_warn_dependency(WITH_GHOST_WAYLAND WITH_UI_TESTS_HEADLESS OFF)
-endif()
+endif ()
 
-if(WITH_BUILDINFO)
+if (WITH_BUILDINFO)
   find_package(Git)
   set_and_warn_library_found("Git" GIT_FOUND WITH_BUILDINFO)
-endif()
+endif ()
 
-if(WITH_AUDASPACE)
-  if(NOT WITH_SYSTEM_AUDASPACE)
+if (WITH_AUDASPACE)
+  if (NOT WITH_SYSTEM_AUDASPACE)
     set(AUDASPACE_C_INCLUDE_DIRS
-      "${CMAKE_SOURCE_DIR}/extern/audaspace/include"
-      "${CMAKE_BINARY_DIR}/extern/audaspace"
+            "${CMAKE_SOURCE_DIR}/extern/audaspace/include"
+            "${CMAKE_BINARY_DIR}/extern/audaspace"
     )
     set(AUDASPACE_PY_INCLUDE_DIRS
-      "${CMAKE_SOURCE_DIR}/extern/audaspace/bindings"
+            "${CMAKE_SOURCE_DIR}/extern/audaspace/bindings"
     )
-  endif()
-endif()
+  endif ()
+endif ()
 
 # Auto-enable CUDA dynload if toolkit is not found.
-if(WITH_CYCLES AND WITH_CYCLES_DEVICE_CUDA AND NOT WITH_CUDA_DYNLOAD)
+if (WITH_CYCLES AND WITH_CYCLES_DEVICE_CUDA AND NOT WITH_CUDA_DYNLOAD)
   find_package(CUDA)
-  if(NOT CUDA_FOUND)
+  if (NOT CUDA_FOUND)
     message(
-      STATUS
-      "CUDA toolkit not found, "
-      "using dynamic runtime loading of libraries (WITH_CUDA_DYNLOAD) instead"
+            STATUS
+            "CUDA toolkit not found, "
+            "using dynamic runtime loading of libraries (WITH_CUDA_DYNLOAD) instead"
     )
     set(WITH_CUDA_DYNLOAD ON)
-  endif()
-endif()
+  endif ()
+endif ()
 
-if(WITH_CYCLES_DEVICE_HIP)
+if (WITH_CYCLES_DEVICE_HIP)
   # Currently HIP must be dynamically loaded, this may change in future toolkits
   set(WITH_HIP_DYNLOAD ON)
-endif()
+endif ()
 
 
 # -----------------------------------------------------------------------------
 # Check if Sub-modules are Cloned
 
-if(WITH_PYTHON)
+if (WITH_PYTHON)
   # While we have this as an '#error' in 'bpy_capi_utils.hh',
   # upgrading Python tends to cause confusion for users who build.
   # Give the error message early to make this more obvious.
@@ -1411,15 +1433,15 @@ if(WITH_PYTHON)
   # Do this before main 'platform_*' checks,
   # because UNIX will search for the old Python paths which may not exist.
   # giving errors about missing paths before this case is met.
-  if(DEFINED PYTHON_VERSION)
-    if("${PYTHON_VERSION}" VERSION_LESS "3.13")
+  if (DEFINED PYTHON_VERSION)
+    if ("${PYTHON_VERSION}" VERSION_LESS "3.13")
       message(
-        FATAL_ERROR
-        "At least Python 3.13 is required to build, but found Python ${PYTHON_VERSION}"
+              FATAL_ERROR
+              "At least Python 3.13 is required to build, but found Python ${PYTHON_VERSION}"
       )
-    endif()
-  endif()
-endif()
+    endif ()
+  endif ()
+endif ()
 
 
 # -----------------------------------------------------------------------------
@@ -1433,9 +1455,9 @@ set(EXETYPE "")
 
 # WITH_SDL is uncached, depends on either WITH_SDL_AUDIO, WITH_GHOST_SDL or WITH_CYCLES_STANDALONE_GUI being set.
 set(WITH_SDL OFF)
-if(WITH_SDL_AUDIO OR WITH_GHOST_SDL OR WITH_CYCLES_STANDALONE_GUI)
+if (WITH_SDL_AUDIO OR WITH_GHOST_SDL OR WITH_CYCLES_STANDALONE_GUI)
   set(WITH_SDL ON)
-endif()
+endif ()
 
 # C/C++ flags
 set(PLATFORM_CFLAGS "")
@@ -1463,21 +1485,21 @@ set(PLATFORM_LINKFLAGS_DEBUG "")
 set(PLATFORM_LINKFLAGS_RELEASE "")
 set(PLATFORM_LINKFLAGS_EXECUTABLE "")
 
-if(WITH_COMPILER_CODE_COVERAGE)
-  if(CMAKE_C_COMPILER_ID STREQUAL "GNU")
+if (WITH_COMPILER_CODE_COVERAGE)
+  if (CMAKE_C_COMPILER_ID STREQUAL "GNU")
     # GCC only supports this on debug builds.
     string(APPEND CMAKE_C_FLAGS_DEBUG " ${COMPILER_CODE_COVERAGE_CFLAGS}")
     string(APPEND CMAKE_CXX_FLAGS_DEBUG " ${COMPILER_CODE_COVERAGE_CXXFLAGS}")
-  elseif(CMAKE_C_COMPILER_ID MATCHES "Clang")
+  elseif (CMAKE_C_COMPILER_ID MATCHES "Clang")
     # Clang will allow it on all builds.
     string(APPEND CMAKE_C_FLAGS " ${COMPILER_CODE_COVERAGE_CFLAGS}")
     string(APPEND CMAKE_CXX_FLAGS " ${COMPILER_CODE_COVERAGE_CXXFLAGS}")
-  endif()
-endif()
+  endif ()
+endif ()
 
-if(NOT CMAKE_BUILD_TYPE STREQUAL "Release")
-  if(WITH_COMPILER_ASAN)
-    if(NOT APPLE)
+if (NOT CMAKE_BUILD_TYPE STREQUAL "Release")
+  if (WITH_COMPILER_ASAN)
+    if (NOT APPLE)
       # Avoid passing address sanitizer compiler flags to `try_compile`.
       # Since linker flags are not set, all compiler checks and `find_package`
       # calls that rely on `try_compile` will fail.
@@ -1487,12 +1509,12 @@ if(NOT CMAKE_BUILD_TYPE STREQUAL "Release")
 
       string(APPEND CMAKE_CXX_FLAGS_DEBUG " ${COMPILER_ASAN_CXXFLAGS}")
       string(APPEND CMAKE_CXX_FLAGS_RELWITHDEBINFO " ${COMPILER_ASAN_CXXFLAGS}")
-    endif()
-    if(MSVC)
+    endif ()
+    if (MSVC)
       set(COMPILER_ASAN_LINKER_FLAGS "/FUNCTIONPADMIN:6")
-    endif()
+    endif ()
 
-    if(APPLE AND COMPILER_ASAN_LIBRARY)
+    if (APPLE AND COMPILER_ASAN_LIBRARY)
       string(REPLACE " " ";" _list_COMPILER_ASAN_CFLAGS ${COMPILER_ASAN_CFLAGS})
       set(_is_CONFIG_DEBUG "$<OR:$<CONFIG:Debug>,$<CONFIG:RelWithDebInfo>>")
       add_compile_options("$<${_is_CONFIG_DEBUG}:${_list_COMPILER_ASAN_CFLAGS}>")
@@ -1518,17 +1540,17 @@ if(NOT CMAKE_BUILD_TYPE STREQUAL "Release")
       add_link_options("$<${_is_CONFIG_DEBUG}:-fno-omit-frame-pointer;-fsanitize=address>")
       unset(_list_COMPILER_ASAN_CFLAGS)
       unset(_is_CONFIG_DEBUG)
-    elseif(COMPILER_ASAN_LIBRARY)
+    elseif (COMPILER_ASAN_LIBRARY)
       set(PLATFORM_LINKLIBS "${PLATFORM_LINKLIBS};${COMPILER_ASAN_LIBRARY}")
       set(PLATFORM_LINKFLAGS "${COMPILER_ASAN_LIBRARY}")
       set(PLATFORM_LINKFLAGS_DEBUG "${COMPILER_ASAN_LIBRARY}")
-      if(DEFINED COMPILER_ASAN_LINKER_FLAGS)
+      if (DEFINED COMPILER_ASAN_LINKER_FLAGS)
         set(PLATFORM_LINKFLAGS "${PLATFORM_LINKFLAGS} ${COMPILER_ASAN_LINKER_FLAGS}")
         set(PLATFORM_LINKFLAGS_DEBUG "${PLATFORM_LINKFLAGS_DEBUG} ${COMPILER_ASAN_LINKER_FLAGS}")
-      endif()
-    endif()
-  endif()
-endif()
+      endif ()
+    endif ()
+  endif ()
+endif ()
 
 
 # ----------------------------------------------------------------------------
@@ -1538,13 +1560,13 @@ endif()
 # - WIN32
 # - APPLE
 
-if(UNIX AND NOT APPLE)
+if (UNIX AND NOT APPLE)
   include(platform_unix)
-elseif(WIN32)
+elseif (WIN32)
   include(platform_win32)
-elseif(APPLE)
+elseif (APPLE)
   include(platform_apple)
-endif()
+endif ()
 
 
 # -----------------------------------------------------------------------------
@@ -1552,40 +1574,40 @@ endif()
 
 # Add the default compiler SIMD flags if enabled
 #
-if(WITH_COMPILER_SIMD)
+if (WITH_COMPILER_SIMD)
   set(COMPILER_SIMD_FLAGS "")
   get_compiler_simd_flags(COMPILER_SIMD_FLAGS)
   string(APPEND CMAKE_CXX_FLAGS " ${COMPILER_SIMD_FLAGS}")
   string(APPEND CMAKE_C_FLAGS " ${COMPILER_SIMD_FLAGS}")
-endif()
+endif ()
 
 # Enable SSE2NEON SIMD support if found.
 #
-if(SUPPORTS_NEON_BUILD AND SSE2NEON_FOUND)
+if (SUPPORTS_NEON_BUILD AND SSE2NEON_FOUND)
   include_directories(SYSTEM "${SSE2NEON_INCLUDE_DIRS}")
   add_definitions(-DWITH_SSE2NEON)
-endif()
+endif ()
 
 # Test endianness and set the endian define.
 include(TestBigEndian)
 test_big_endian(_SYSTEM_BIG_ENDIAN)
-if(_SYSTEM_BIG_ENDIAN)
-  message(FATAL_ERROR "Blender does not support building on Big Endian systems" )
-else()
+if (_SYSTEM_BIG_ENDIAN)
+  message(FATAL_ERROR "Blender does not support building on Big Endian systems")
+else ()
   add_definitions(-D__LITTLE_ENDIAN__)
-endif()
+endif ()
 unset(_SYSTEM_BIG_ENDIAN)
 
-if(WITH_IMAGE_OPENJPEG)
+if (WITH_IMAGE_OPENJPEG)
   # Special handling of Windows platform where openjpeg is always static.
-  if(WIN32)
+  if (WIN32)
     set(OPENJPEG_DEFINES "-DOPJ_STATIC")
-  else()
+  else ()
     set(OPENJPEG_DEFINES "")
-  endif()
-endif()
+  endif ()
+endif ()
 
-if(WITH_COMPILER_ASAN AND NOT WITH_COMPILER_ASAN_EXTERN)
+if (WITH_COMPILER_ASAN AND NOT WITH_COMPILER_ASAN_EXTERN)
   # See also:
   # - `EIGEN_MALLOC_ALREADY_ALIGNED` definition and usages in
   #   `./extern/Eigen3/Eigen/src/Core/util/Memory.h`
@@ -1594,36 +1616,36 @@ if(WITH_COMPILER_ASAN AND NOT WITH_COMPILER_ASAN_EXTERN)
   # NOTE: It seems to only affect GCC and its sanitizer library - but best
   #       be on the safe side here, and do that for all compilers and systems.
   message(DEBUG
-    "Forcing Eigen to use their own allocator code because `WITH_COMPILER_ASAN` is enabled but "
-    "`WITH_COMPILER_ASAN_EXTERN` is disabled, which can cause mismatch usages of Eigen allocators."
+          "Forcing Eigen to use their own allocator code because `WITH_COMPILER_ASAN` is enabled but "
+          "`WITH_COMPILER_ASAN_EXTERN` is disabled, which can cause mismatch usages of Eigen allocators."
   )
   add_definitions(-DEIGEN_MALLOC_ALREADY_ALIGNED=0)
-endif()
+endif ()
 
 # -----------------------------------------------------------------------------
 # Configure Metal
 
-if(WITH_METAL_BACKEND)
+if (WITH_METAL_BACKEND)
   add_definitions(-DWITH_METAL_BACKEND)
 
   # No need to add frameworks here, all the ones we need for Metal and
   # Metal-OpenGL Interoperability are already being added by
   # `build_files/cmake/platform/platform_apple.cmake`.
-endif()
+endif ()
 
 
 # -----------------------------------------------------------------------------
 # Configure Bullet
 
-if(WITH_BULLET)
-  if(WITH_SYSTEM_BULLET)
+if (WITH_BULLET)
+  if (WITH_SYSTEM_BULLET)
     find_package(Bullet)
     set_and_warn_library_found("Bullet" BULLET_FOUND WITH_BULLET)
-  else()
+  else ()
     set(BULLET_INCLUDE_DIRS "${CMAKE_SOURCE_DIR}/extern/bullet2/src")
     set(BULLET_LIBRARIES "extern_bullet")
-  endif()
-endif()
+  endif ()
+endif ()
 
 
 # -----------------------------------------------------------------------------
@@ -1636,44 +1658,44 @@ set_and_warn_incompatible(WITH_PYTHON_MODULE WITH_GTESTS OFF)
 # -----------------------------------------------------------------------------
 # Configure `GLog/GFlags`
 
-if(WITH_LIBMV OR WITH_GTESTS)
-  if(WITH_SYSTEM_GFLAGS)
+if (WITH_LIBMV OR WITH_GTESTS)
+  if (WITH_SYSTEM_GFLAGS)
     find_package(Gflags)
-    if(NOT GFLAGS_FOUND)
+    if (NOT GFLAGS_FOUND)
       message(FATAL_ERROR "System wide Gflags is requested but was not found")
-    endif()
+    endif ()
     # `FindGflags` does not define this, and we are not even sure what to use here.
     set(GFLAGS_DEFINES "")
-  else()
+  else ()
     set(GFLAGS_DEFINES
-      -DGFLAGS_DLL_DEFINE_FLAG=
-      -DGFLAGS_DLL_DECLARE_FLAG=
-      -DGFLAGS_DLL_DECL=
+            -DGFLAGS_DLL_DEFINE_FLAG=
+            -DGFLAGS_DLL_DECLARE_FLAG=
+            -DGFLAGS_DLL_DECL=
     )
     set(GFLAGS_NAMESPACE "gflags")
     set(GFLAGS_LIBRARIES extern_gflags)
     set(GFLAGS_INCLUDE_DIRS "${PROJECT_SOURCE_DIR}/extern/gflags/src")
-  endif()
+  endif ()
 
-  if(WITH_SYSTEM_GLOG)
+  if (WITH_SYSTEM_GLOG)
     find_package(Glog)
-    if(NOT GLOG_FOUND)
+    if (NOT GLOG_FOUND)
       message(FATAL_ERROR "System wide Glog is requested but was not found")
-    endif()
+    endif ()
     # `FindGlog` does not define this, and we are not even sure what to use here.
     set(GLOG_DEFINES "")
-  else()
+  else ()
     set(GLOG_DEFINES
-      -DGOOGLE_GLOG_DLL_DECL=
+            -DGOOGLE_GLOG_DLL_DECL=
     )
     set(GLOG_LIBRARIES extern_glog)
-    if(WIN32)
+    if (WIN32)
       set(GLOG_INCLUDE_DIRS ${CMAKE_SOURCE_DIR}/extern/glog/src/windows)
-    else()
+    else ()
       set(GLOG_INCLUDE_DIRS ${CMAKE_SOURCE_DIR}/extern/glog/include)
-    endif()
-  endif()
-endif()
+    endif ()
+  endif ()
+endif ()
 
 # -----------------------------------------------------------------------------
 # Common dependency targets
@@ -1686,35 +1708,35 @@ include(dependency_targets)
 # Extra limits to number of jobs running in parallel for some kind OS tasks.
 # Only supported by Ninja build system currently.
 
-if("${CMAKE_GENERATOR}" MATCHES "Ninja" AND WITH_NINJA_POOL_JOBS)
+if ("${CMAKE_GENERATOR}" MATCHES "Ninja" AND WITH_NINJA_POOL_JOBS)
   message(STATUS "Using NINJA_POOL_JOBS:")
 
-  if(NOT NINJA_MAX_NUM_PARALLEL_COMPILE_JOBS)
+  if (NOT NINJA_MAX_NUM_PARALLEL_COMPILE_JOBS)
     set(NINJA_MAX_NUM_PARALLEL_COMPILE_JOBS "0" CACHE STRING "\
 Define the maximum number of concurrent regular compilation jobs, for ninja build system. \
 Keep at '0' to automatically compute optimal values for each build."
-      FORCE
+            FORCE
     )
     mark_as_advanced(NINJA_MAX_NUM_PARALLEL_COMPILE_JOBS)
-  endif()
+  endif ()
 
-  if(NOT NINJA_MAX_NUM_PARALLEL_COMPILE_HEAVY_JOBS)
+  if (NOT NINJA_MAX_NUM_PARALLEL_COMPILE_HEAVY_JOBS)
     set(NINJA_MAX_NUM_PARALLEL_COMPILE_HEAVY_JOBS "0" CACHE STRING "\
 Define the maximum number of concurrent memory-heavy compilation jobs, for ninja build system. \
 Keep at '0' to automatically compute optimal values for each build."
-      FORCE
+            FORCE
     )
     mark_as_advanced(NINJA_MAX_NUM_PARALLEL_COMPILE_HEAVY_JOBS)
-  endif()
+  endif ()
 
-  if(NOT NINJA_MAX_NUM_PARALLEL_LINK_JOBS)
+  if (NOT NINJA_MAX_NUM_PARALLEL_LINK_JOBS)
     set(NINJA_MAX_NUM_PARALLEL_LINK_JOBS "0" CACHE STRING "\
 Define the maximum number of concurrent link jobs, for ninja build system. \
 Keep at '0' to automatically compute optimal values for each build."
-      FORCE
+            FORCE
     )
     mark_as_advanced(NINJA_MAX_NUM_PARALLEL_LINK_JOBS)
-  endif()
+  endif ()
 
   # Try to compute good default values,
   # unless some are enforced in the user-exposed CMake cached variables.
@@ -1724,79 +1746,79 @@ Keep at '0' to automatically compute optimal values for each build."
   cmake_host_system_information(RESULT _TOT_MEM QUERY TOTAL_PHYSICAL_MEMORY)
 
   set(_link_jobs 0)
-  if(NINJA_MAX_NUM_PARALLEL_LINK_JOBS)
+  if (NINJA_MAX_NUM_PARALLEL_LINK_JOBS)
     set(_link_jobs ${NINJA_MAX_NUM_PARALLEL_LINK_JOBS})
     message(STATUS
-      "  NINJA_MAX_NUM_PARALLEL_LINK_JOBS: "
-      "max concurrent linking jobs (from settings): ${_link_jobs}"
+            "  NINJA_MAX_NUM_PARALLEL_LINK_JOBS: "
+            "max concurrent linking jobs (from settings): ${_link_jobs}"
     )
-  endif()
-  if(${_link_jobs} LESS 1)
+  endif ()
+  if (${_link_jobs} LESS 1)
     # Heuristics: Maximum amount of memory needed per linking task.
     # Note: These values are purposely over-estimated by 10-15% at least, to account
     #       for other types of jobs' memory usage, other system memory usages, etc.
     set(_link_mem 10000)
-    if(WITH_COMPILER_ASAN)
+    if (WITH_COMPILER_ASAN)
       set(_link_mem 30000)
-    elseif("${CMAKE_BUILD_TYPE}" STREQUAL "Debug")
+    elseif ("${CMAKE_BUILD_TYPE}" STREQUAL "Debug")
       set(_link_mem 20000)
-    endif()
+    endif ()
 
     # In practice, even when there is RAM available,
     # more than 2 linking tasks running in parallel gets slower (due to slow disks accesses).
-    if(${_NUM_CORES} GREATER 7)
+    if (${_NUM_CORES} GREATER 7)
       set(_link_jobs_max 2)
-    else()
+    else ()
       set(_link_jobs_max 1)
-    endif()
+    endif ()
 
     math(EXPR _link_jobs "${_TOT_MEM} / ${_link_mem}")
-    if(${_link_jobs} GREATER ${_link_jobs_max})
+    if (${_link_jobs} GREATER ${_link_jobs_max})
       set(_link_jobs ${_link_jobs_max})
-    elseif(${_link_jobs} LESS 1)
+    elseif (${_link_jobs} LESS 1)
       set(_link_jobs 1)
-    endif()
+    endif ()
 
     message(STATUS
-      "  NINJA_MAX_NUM_PARALLEL_LINK_JOBS: "
-      "max concurrent linking jobs (computed): ${_link_jobs}"
+            "  NINJA_MAX_NUM_PARALLEL_LINK_JOBS: "
+            "max concurrent linking jobs (computed): ${_link_jobs}"
     )
     unset(_link_mem)
     unset(_link_jobs_max)
-  endif()
+  endif ()
   set_property(
-    GLOBAL APPEND PROPERTY
-    JOB_POOLS link_job_pool=${_link_jobs}
+          GLOBAL APPEND PROPERTY
+          JOB_POOLS link_job_pool=${_link_jobs}
   )
   set(CMAKE_JOB_POOL_LINK link_job_pool)
 
   set(_compile_heavy_jobs 0)
-  if(NINJA_MAX_NUM_PARALLEL_COMPILE_HEAVY_JOBS)
+  if (NINJA_MAX_NUM_PARALLEL_COMPILE_HEAVY_JOBS)
     set(_compile_heavy_jobs ${NINJA_MAX_NUM_PARALLEL_COMPILE_HEAVY_JOBS})
     message(STATUS
-      "  NINJA_MAX_NUM_PARALLEL_COMPILE_HEAVY_JOBS: "
-      "max concurrent heavy compile jobs (from settings): ${_compile_heavy_jobs}"
+            "  NINJA_MAX_NUM_PARALLEL_COMPILE_HEAVY_JOBS: "
+            "max concurrent heavy compile jobs (from settings): ${_compile_heavy_jobs}"
     )
-  endif()
-  if(${_compile_heavy_jobs} LESS 1)
+  endif ()
+  if (${_compile_heavy_jobs} LESS 1)
     # Heuristics: Maximum amount of memory needed per heavy compile task.
     # Note: These values are purposely over-estimated by 10-15% at least, to account
     #       for other types of jobs' memory usage, other system memory usages, etc.
     # NOTE: Since CMake 4.2, specific files can be put into specific jobs, which
     #       allows for a more optimal usage of available RAM & CPU resources.
     set(_compile_heavy_mem 2000)
-    if(WITH_COMPILER_ASAN)
-      if(CMAKE_VERSION VERSION_GREATER_EQUAL "4.2.0")
+    if (WITH_COMPILER_ASAN)
+      if (CMAKE_VERSION VERSION_GREATER_EQUAL "4.2.0")
         set(_compile_heavy_mem 6000)
-      else()
+      else ()
         set(_compile_heavy_mem 15000)
-      endif()
-    elseif("${CMAKE_BUILD_TYPE}" STREQUAL "Debug")
+      endif ()
+    elseif ("${CMAKE_BUILD_TYPE}" STREQUAL "Debug")
       set(_compile_heavy_mem 2000)
-    endif()
+    endif ()
 
     math(EXPR _compile_heavy_jobs "${_TOT_MEM} / ${_compile_heavy_mem}")
-    if(${_NUM_CORES} GREATER 3)
+    if (${_NUM_CORES} GREATER 3)
       # Heuristics: Cap max number of heavy compile jobs to 80% the amount of available cores,
       # to ensure neither linking nor regular compile jobs are starved from cores.
       # It also ensures that even if there would be enough RAM, the machine never ends up
@@ -1804,37 +1826,37 @@ Keep at '0' to automatically compute optimal values for each build."
       # This can have annoying sides effects, like lack of output in the console for several
       # minutes, which can lead to a wrong detection of 'unresponsive' state by the build-bots e.g.
       math(EXPR _compile_heavy_jobs_max "(${_NUM_CORES} * 8) / 10")
-    else()
+    else ()
       set(_compile_heavy_jobs_max ${_NUM_CORES})
-    endif()
-    if(${_compile_heavy_jobs} GREATER ${_compile_heavy_jobs_max})
+    endif ()
+    if (${_compile_heavy_jobs} GREATER ${_compile_heavy_jobs_max})
       set(_compile_heavy_jobs ${_compile_heavy_jobs_max})
-    elseif(${_compile_heavy_jobs} LESS 1)
+    elseif (${_compile_heavy_jobs} LESS 1)
       set(_compile_heavy_jobs 1)
-    endif()
+    endif ()
 
     message(STATUS
-      "  NINJA_MAX_NUM_PARALLEL_COMPILE_HEAVY_JOBS: "
-      "max concurrent heavy compile jobs (computed): ${_compile_heavy_jobs}"
+            "  NINJA_MAX_NUM_PARALLEL_COMPILE_HEAVY_JOBS: "
+            "max concurrent heavy compile jobs (computed): ${_compile_heavy_jobs}"
     )
 
     unset(_compile_heavy_mem)
     unset(_compile_heavy_jobs_max)
-  endif()
+  endif ()
   set_property(
-    GLOBAL APPEND PROPERTY
-    JOB_POOLS compile_heavy_job_pool=${_compile_heavy_jobs}
+          GLOBAL APPEND PROPERTY
+          JOB_POOLS compile_heavy_job_pool=${_compile_heavy_jobs}
   )
 
   set(_compile_jobs 0)
-  if(NINJA_MAX_NUM_PARALLEL_COMPILE_JOBS)
+  if (NINJA_MAX_NUM_PARALLEL_COMPILE_JOBS)
     set(_compile_jobs ${NINJA_MAX_NUM_PARALLEL_COMPILE_JOBS})
     message(STATUS
-      "  NINJA_MAX_NUM_PARALLEL_COMPILE_JOBS: "
-      "max concurrent regular compile jobs (from settings): ${_compile_jobs}"
+            "  NINJA_MAX_NUM_PARALLEL_COMPILE_JOBS: "
+            "max concurrent regular compile jobs (from settings): ${_compile_jobs}"
     )
-  endif()
-  if(${_compile_jobs} LESS 1)
+  endif ()
+  if (${_compile_jobs} LESS 1)
     # Heuristics: Maximum amount of memory needed per regular compile task.
     # NOTE: These values are purposefully over-estimated by 10-15% at least,
     #       to account for other types of jobs' memory usage, other system memory usages, etc.
@@ -1851,41 +1873,41 @@ Keep at '0' to automatically compute optimal values for each build."
     # NOTE: Since CMake 4.2, specific files can be put into specific jobs, which
     #       allows for a more optimal usage of available RAM & CPU resources.
     set(_compile_mem 500)
-    if(WITH_COMPILER_ASAN)
-     if(CMAKE_VERSION VERSION_GREATER_EQUAL "4.2.0")
+    if (WITH_COMPILER_ASAN)
+      if (CMAKE_VERSION VERSION_GREATER_EQUAL "4.2.0")
         set(_compile_mem 1000)
-      else()
+      else ()
         set(_compile_mem 4000)
-      endif()
-    elseif("${CMAKE_BUILD_TYPE}" STREQUAL "Debug")
+      endif ()
+    elseif ("${CMAKE_BUILD_TYPE}" STREQUAL "Debug")
       set(_compile_mem 500)
-    endif()
+    endif ()
 
     math(EXPR _compile_jobs "${_TOT_MEM} / ${_compile_mem}")
-    if(${_NUM_CORES} GREATER 3)
+    if (${_NUM_CORES} GREATER 3)
       # Heuristics: Cap max number of regular compile jobs
       # to less than the total available amount of cores,
       # to ensure neither linking nor heavy compile jobs are starved from cores.
       math(EXPR _compile_jobs_max "${_NUM_CORES} - ${_link_jobs} - (${_compile_heavy_jobs} / 8)")
-    else()
+    else ()
       set(_compile_jobs_max ${_NUM_CORES})
-    endif()
-    if(${_compile_jobs} GREATER ${_compile_jobs_max})
+    endif ()
+    if (${_compile_jobs} GREATER ${_compile_jobs_max})
       set(_compile_jobs ${_compile_jobs_max})
-    elseif(${_compile_jobs} LESS 1)
+    elseif (${_compile_jobs} LESS 1)
       set(_compile_jobs 1)
-    endif()
+    endif ()
 
     message(STATUS
-      "  NINJA_MAX_NUM_PARALLEL_COMPILE_JOBS: "
-      "max concurrent regular compile jobs (computed): ${_compile_jobs}"
+            "  NINJA_MAX_NUM_PARALLEL_COMPILE_JOBS: "
+            "max concurrent regular compile jobs (computed): ${_compile_jobs}"
     )
     unset(_compile_mem)
     unset(_compile_jobs_max)
-  endif()
+  endif ()
   set_property(
-    GLOBAL APPEND PROPERTY
-    JOB_POOLS compile_job_pool=${_compile_jobs}
+          GLOBAL APPEND PROPERTY
+          JOB_POOLS compile_job_pool=${_compile_jobs}
   )
   set(CMAKE_JOB_POOL_COMPILE compile_job_pool)
 
@@ -1894,132 +1916,132 @@ Keep at '0' to automatically compute optimal values for each build."
   unset(_compile_jobs)
   unset(_NUM_CORES)
   unset(_TOT_MEM)
-endif()
+endif ()
 
 
 # -----------------------------------------------------------------------------
 # Extra Compile Flags
 
-if(CMAKE_C_COMPILER_ID STREQUAL "GNU")
+if (CMAKE_C_COMPILER_ID STREQUAL "GNU")
 
   add_check_c_compiler_flags(
-    C_WARNINGS
+          C_WARNINGS
 
-    C_WARN_ALL -Wall
-    C_WARN_ERROR_IMPLICIT_FUNCTION_DECLARATION -Werror=implicit-function-declaration
+          C_WARN_ALL -Wall
+          C_WARN_ERROR_IMPLICIT_FUNCTION_DECLARATION -Werror=implicit-function-declaration
 
-    # System headers sometimes do this, disable for now, was: `-Werror=strict-prototypes`.
-    C_WARN_STRICT_PROTOTYPES -Wstrict-prototypes
+          # System headers sometimes do this, disable for now, was: `-Werror=strict-prototypes`.
+          C_WARN_STRICT_PROTOTYPES -Wstrict-prototypes
 
-    C_WARN_ERROR_RETURN_TYPE -Werror=return-type
-    C_WARN_ERROR_VLA -Werror=vla
-    C_WARN_MISSING_PROTOTYPES -Wmissing-prototypes
-    C_WARN_NO_CHAR_SUBSCRIPTS -Wno-char-subscripts
-    C_WARN_NO_UNKNOWN_PRAGMAS -Wno-unknown-pragmas
-    C_WARN_POINTER_ARITH -Wpointer-arith
-    C_WARN_UNUSED_PARAMETER -Wunused-parameter
-    C_WARN_WRITE_STRINGS -Wwrite-strings
-    C_WARN_LOGICAL_OP -Wlogical-op
-    C_WARN_UNDEF -Wundef
+          C_WARN_ERROR_RETURN_TYPE -Werror=return-type
+          C_WARN_ERROR_VLA -Werror=vla
+          C_WARN_MISSING_PROTOTYPES -Wmissing-prototypes
+          C_WARN_NO_CHAR_SUBSCRIPTS -Wno-char-subscripts
+          C_WARN_NO_UNKNOWN_PRAGMAS -Wno-unknown-pragmas
+          C_WARN_POINTER_ARITH -Wpointer-arith
+          C_WARN_UNUSED_PARAMETER -Wunused-parameter
+          C_WARN_WRITE_STRINGS -Wwrite-strings
+          C_WARN_LOGICAL_OP -Wlogical-op
+          C_WARN_UNDEF -Wundef
 
-    # Needs: `-Wuninitialized`.
-    C_WARN_INIT_SELF -Winit-self
+          # Needs: `-Wuninitialized`.
+          C_WARN_INIT_SELF -Winit-self
 
-    C_WARN_MISSING_INCLUDE_DIRS -Wmissing-include-dirs
-    C_WARN_NO_DIV_BY_ZERO -Wno-div-by-zero
-    C_WARN_TYPE_LIMITS -Wtype-limits
-    C_WARN_FORMAT_SIGN -Wformat-signedness
-    C_WARN_RESTRICT -Wrestrict
+          C_WARN_MISSING_INCLUDE_DIRS -Wmissing-include-dirs
+          C_WARN_NO_DIV_BY_ZERO -Wno-div-by-zero
+          C_WARN_TYPE_LIMITS -Wtype-limits
+          C_WARN_FORMAT_SIGN -Wformat-signedness
+          C_WARN_RESTRICT -Wrestrict
 
-    # Useful but too many false positives and inconvenient to suppress each occurrence.
-    C_WARN_NO_STRINGOP_OVERREAD -Wno-stringop-overread
-    C_WARN_NO_STRINGOP_OVERFLOW -Wno-stringop-overflow
+          # Useful but too many false positives and inconvenient to suppress each occurrence.
+          C_WARN_NO_STRINGOP_OVERREAD -Wno-stringop-overread
+          C_WARN_NO_STRINGOP_OVERFLOW -Wno-stringop-overflow
 
-    # C-only.
-    C_WARN_NO_NULL -Wnonnull
-    C_WARN_ABSOLUTE_VALUE -Wabsolute-value
+          # C-only.
+          C_WARN_NO_NULL -Wnonnull
+          C_WARN_ABSOLUTE_VALUE -Wabsolute-value
 
-    C_WARN_UNINITIALIZED -Wuninitialized
-    C_WARN_REDUNDANT_DECLS -Wredundant-decls
-    C_WARN_SHADOW -Wshadow
+          C_WARN_UNINITIALIZED -Wuninitialized
+          C_WARN_REDUNDANT_DECLS -Wredundant-decls
+          C_WARN_SHADOW -Wshadow
 
-    # Disable because it gives warnings for `printf()` & friends.
-    # C_WARN_DOUBLE_PROMOTION `-Wdouble-promotion -Wno-error=double-promotion`
+          # Disable because it gives warnings for `printf()` & friends.
+          # C_WARN_DOUBLE_PROMOTION `-Wdouble-promotion -Wno-error=double-promotion`
 
-    # Use `ATTR_FALLTHROUGH` macro to suppress.
-    C_WARN_IMPLICIT_FALLTHROUGH -Wimplicit-fallthrough=5
+          # Use `ATTR_FALLTHROUGH` macro to suppress.
+          C_WARN_IMPLICIT_FALLTHROUGH -Wimplicit-fallthrough=5
   )
 
-  if(NOT APPLE)
+  if (NOT APPLE)
     add_check_c_compiler_flags(
-      C_WARNINGS
-      C_WARN_NO_ERROR_UNUSED_BUT_SET_VARIABLE -Wno-error=unused-but-set-variable
+            C_WARNINGS
+            C_WARN_NO_ERROR_UNUSED_BUT_SET_VARIABLE -Wno-error=unused-but-set-variable
     )
-  endif()
+  endif ()
 
   add_check_cxx_compiler_flags(
-    CXX_WARNINGS
+          CXX_WARNINGS
 
-    CXX_WARN_UNINITIALIZED -Wuninitialized
-    CXX_WARN_REDUNDANT_DECLS -Wredundant-decls
+          CXX_WARN_UNINITIALIZED -Wuninitialized
+          CXX_WARN_REDUNDANT_DECLS -Wredundant-decls
 
-    CXX_WARN_ALL -Wall
-    CXX_WARN_NO_INVALID_OFFSETOF -Wno-invalid-offsetof
-    CXX_WARN_NO_SIGN_COMPARE -Wno-sign-compare
-    CXX_WARN_LOGICAL_OP -Wlogical-op
+          CXX_WARN_ALL -Wall
+          CXX_WARN_NO_INVALID_OFFSETOF -Wno-invalid-offsetof
+          CXX_WARN_NO_SIGN_COMPARE -Wno-sign-compare
+          CXX_WARN_LOGICAL_OP -Wlogical-op
 
-    # Needs: `-Wuninitialized`.
-    CXX_WARN_INIT_SELF -Winit-self
+          # Needs: `-Wuninitialized`.
+          CXX_WARN_INIT_SELF -Winit-self
 
-    CXX_WARN_MISSING_INCLUDE_DIRS -Wmissing-include-dirs
-    CXX_WARN_NO_DIV_BY_ZERO -Wno-div-by-zero
-    CXX_WARN_TYPE_LIMITS -Wtype-limits
-    CXX_WARN_ERROR_RETURN_TYPE -Werror=return-type
-    CXX_WARN_NO_CHAR_SUBSCRIPTS -Wno-char-subscripts
-    CXX_WARN_NO_UNKNOWN_PRAGMAS -Wno-unknown-pragmas
-    CXX_WARN_POINTER_ARITH -Wpointer-arith
-    CXX_WARN_UNUSED_PARAMETER -Wunused-parameter
-    CXX_WARN_WRITE_STRINGS -Wwrite-strings
-    CXX_WARN_UNDEF -Wundef
-    CXX_WARN_COMMA_SUBSCRIPT -Wcomma-subscript
-    CXX_WARN_FORMAT_SIGN -Wformat-signedness
-    CXX_WARN_RESTRICT -Wrestrict
-    CXX_WARN_NO_SUGGEST_OVERRIDE -Wno-suggest-override
-    CXX_WARN_UNINITIALIZED -Wuninitialized
+          CXX_WARN_MISSING_INCLUDE_DIRS -Wmissing-include-dirs
+          CXX_WARN_NO_DIV_BY_ZERO -Wno-div-by-zero
+          CXX_WARN_TYPE_LIMITS -Wtype-limits
+          CXX_WARN_ERROR_RETURN_TYPE -Werror=return-type
+          CXX_WARN_NO_CHAR_SUBSCRIPTS -Wno-char-subscripts
+          CXX_WARN_NO_UNKNOWN_PRAGMAS -Wno-unknown-pragmas
+          CXX_WARN_POINTER_ARITH -Wpointer-arith
+          CXX_WARN_UNUSED_PARAMETER -Wunused-parameter
+          CXX_WARN_WRITE_STRINGS -Wwrite-strings
+          CXX_WARN_UNDEF -Wundef
+          CXX_WARN_COMMA_SUBSCRIPT -Wcomma-subscript
+          CXX_WARN_FORMAT_SIGN -Wformat-signedness
+          CXX_WARN_RESTRICT -Wrestrict
+          CXX_WARN_NO_SUGGEST_OVERRIDE -Wno-suggest-override
+          CXX_WARN_UNINITIALIZED -Wuninitialized
 
-    # NOTE(@ideasman42): In GCC 13.2.1 on Linux this causes internal compiler errors.
-    # The crashes can be resolved by disabling the flag per module (but not via pragmas).
-    # However this also causes a type mix-up FreeStyle  (Blender & FreeStyle's `Curve`)
-    # so it seems to impact GCC's the internal state enough that it's too risky to enable.
-    # When this is resolved the check can be enabled for fixed GCC versions.
-    #
-    # Prevents linking errors with MSVC.
-    # `CXX_WARN_MISMATCHED_TAGS -Wmismatched-tags`
+          # NOTE(@ideasman42): In GCC 13.2.1 on Linux this causes internal compiler errors.
+          # The crashes can be resolved by disabling the flag per module (but not via pragmas).
+          # However this also causes a type mix-up FreeStyle  (Blender & FreeStyle's `Curve`)
+          # so it seems to impact GCC's the internal state enough that it's too risky to enable.
+          # When this is resolved the check can be enabled for fixed GCC versions.
+          #
+          # Prevents linking errors with MSVC.
+          # `CXX_WARN_MISMATCHED_TAGS -Wmismatched-tags`
 
-    # Useful but too many false positives and inconvenient to suppress each occurrence.
-    CXX_WARN_NO_STRINGOP_OVERREAD -Wno-stringop-overread
-    CXX_WARN_NO_STRINGOP_OVERFLOW -Wno-stringop-overflow
+          # Useful but too many false positives and inconvenient to suppress each occurrence.
+          CXX_WARN_NO_STRINGOP_OVERREAD -Wno-stringop-overread
+          CXX_WARN_NO_STRINGOP_OVERFLOW -Wno-stringop-overflow
 
-    # Use `[[fallthrough]]` or `ATTR_FALLTHROUGH` macro to suppress.
-    CXX_WARN_IMPLICIT_FALLTHROUGH -Wimplicit-fallthrough=5
+          # Use `[[fallthrough]]` or `ATTR_FALLTHROUGH` macro to suppress.
+          CXX_WARN_IMPLICIT_FALLTHROUGH -Wimplicit-fallthrough=5
   )
 
-  if(${CMAKE_SYSTEM_PROCESSOR} STREQUAL "aarch64")
+  if (${CMAKE_SYSTEM_PROCESSOR} STREQUAL "aarch64")
     # Silence warnings about GCC ABI breaking bug fixes on arm64
     add_check_cxx_compiler_flags(
-      CXX_WARNINGS
-      CXX_WARN_NO_PSABI -Wno-psabi
+            CXX_WARNINGS
+            CXX_WARN_NO_PSABI -Wno-psabi
     )
-  endif()
+  endif ()
 
   # causes too many warnings
-  if(NOT APPLE)
+  if (NOT APPLE)
     add_check_cxx_compiler_flags(
-      CXX_WARNINGS
-      CXX_WARN_UNDEF -Wundef
-      CXX_WARN_MISSING_DECLARATIONS -Wmissing-declarations
+            CXX_WARNINGS
+            CXX_WARN_UNDEF -Wundef
+            CXX_WARN_MISSING_DECLARATIONS -Wmissing-declarations
     )
-  endif()
+  endif ()
 
   # ---------------------
   # Suppress Strict Flags
@@ -2034,43 +2056,43 @@ if(CMAKE_C_COMPILER_ID STREQUAL "GNU")
 
   # flags to undo strict flags
   add_check_c_compiler_flags(
-    C_AND_CXX_REMOVE_STRICT_FLAGS
+          C_AND_CXX_REMOVE_STRICT_FLAGS
 
-    C_AND_CXX_WARN_NO_DEPRECATED_DECLARATIONS -Wno-deprecated-declarations
-    C_AND_CXX_WARN_NO_UNUSED_PARAMETER -Wno-unused-parameter
-    C_AND_CXX_WARN_NO_UNUSED_FUNCTION -Wno-unused-function
-    C_AND_CXX_WARN_NO_TYPE_LIMITS -Wno-type-limits
-    C_AND_CXX_WARN_NO_INT_IN_BOOL_CONTEXT -Wno-int-in-bool-context
-    C_AND_CXX_WARN_NO_FORMAT -Wno-format
-    C_AND_CXX_WARN_NO_SWITCH -Wno-switch
-    C_AND_CXX_WARN_NO_UNUSED_VARIABLE -Wno-unused-variable
-    C_AND_CXX_WARN_NO_UNUSED_BUT_SET_VARIABLE -Wno-unused-but-set-variable
-    C_AND_CXX_WARN_NO_UNINITIALIZED -Wno-uninitialized
-    C_AND_CXX_WARN_NO_IMPLICIT_FALLTHROUGH -Wno-implicit-fallthrough
+          C_AND_CXX_WARN_NO_DEPRECATED_DECLARATIONS -Wno-deprecated-declarations
+          C_AND_CXX_WARN_NO_UNUSED_PARAMETER -Wno-unused-parameter
+          C_AND_CXX_WARN_NO_UNUSED_FUNCTION -Wno-unused-function
+          C_AND_CXX_WARN_NO_TYPE_LIMITS -Wno-type-limits
+          C_AND_CXX_WARN_NO_INT_IN_BOOL_CONTEXT -Wno-int-in-bool-context
+          C_AND_CXX_WARN_NO_FORMAT -Wno-format
+          C_AND_CXX_WARN_NO_SWITCH -Wno-switch
+          C_AND_CXX_WARN_NO_UNUSED_VARIABLE -Wno-unused-variable
+          C_AND_CXX_WARN_NO_UNUSED_BUT_SET_VARIABLE -Wno-unused-but-set-variable
+          C_AND_CXX_WARN_NO_UNINITIALIZED -Wno-uninitialized
+          C_AND_CXX_WARN_NO_IMPLICIT_FALLTHROUGH -Wno-implicit-fallthrough
   )
 
 
   add_check_cxx_compiler_flags(
-    CXX_REMOVE_STRICT_FLAGS
+          CXX_REMOVE_STRICT_FLAGS
 
-    CXX_WARN_NO_CLASS_MEMACCESS -Wno-class-memaccess
-    CXX_WARN_NO_COMMENT -Wno-comment
-    CXX_WARN_NO_UNUSED_TYPEDEFS -Wno-unused-local-typedefs
-    CXX_WARN_NO_REORDER -Wno-reorder
+          CXX_WARN_NO_CLASS_MEMACCESS -Wno-class-memaccess
+          CXX_WARN_NO_COMMENT -Wno-comment
+          CXX_WARN_NO_UNUSED_TYPEDEFS -Wno-unused-local-typedefs
+          CXX_WARN_NO_REORDER -Wno-reorder
   )
 
 
-  if(NOT APPLE)
+  if (NOT APPLE)
     add_check_c_compiler_flags(
-      C_AND_CXX_REMOVE_STRICT_FLAGS
-      C_AND_CXX_WARN_NO_ERROR_UNUSED_BUT_SET_VARIABLE -Wno-error=unused-but-set-variable
+            C_AND_CXX_REMOVE_STRICT_FLAGS
+            C_AND_CXX_WARN_NO_ERROR_UNUSED_BUT_SET_VARIABLE -Wno-error=unused-but-set-variable
     )
-  endif()
+  endif ()
 
-elseif(CMAKE_C_COMPILER_ID MATCHES "Clang")
+elseif (CMAKE_C_COMPILER_ID MATCHES "Clang")
   # Matches both "Clang", "AppleClang" on macOS and "clang-cl" on Windows.
 
-  if(MSVC_CLANG)
+  if (MSVC_CLANG)
     # it's a bit odd to remove this flag and then add it right back in
     # but order matters here, the C/CXX warn flags come before the standard
     # W3 flag, which will reset all flags to their default state.
@@ -2087,59 +2109,59 @@ elseif(CMAKE_C_COMPILER_ID MATCHES "Clang")
     # which is just too much, pass /W3 so we end up on the same flag configuration
     # as the other platforms.
     set(_Wall_flag /W3)
-  else()
+  else ()
     set(_Wall_flag -Wall)
-  endif()
+  endif ()
 
   add_check_c_compiler_flags(
-    C_WARNINGS
+          C_WARNINGS
 
-    # Strange, clang complains these are not supported, but then uses them.
-    C_WARN_ALL ${_Wall_flag}
-    C_WARN_ERROR_IMPLICIT_FUNCTION_DECLARATION -Werror=implicit-function-declaration
-    C_WARN_ERROR_RETURN_TYPE -Werror=return-type
-    C_WARN_NO_AUTOLOGICAL_COMPARE -Wno-tautological-compare
-    C_WARN_NO_UNKNOWN_PRAGMAS -Wno-unknown-pragmas
-    C_WARN_NO_CHAR_SUBSCRIPTS -Wno-char-subscripts
-    C_WARN_STRICT_PROTOTYPES -Wstrict-prototypes
-    C_WARN_MISSING_PROTOTYPES -Wmissing-prototypes
-    C_WARN_UNUSED_PARAMETER -Wunused-parameter
-    C_WARN_UNDEF -Wundef
-    C_WARN_UNDEF_PREFIX -Wundef-prefix
+          # Strange, clang complains these are not supported, but then uses them.
+          C_WARN_ALL ${_Wall_flag}
+          C_WARN_ERROR_IMPLICIT_FUNCTION_DECLARATION -Werror=implicit-function-declaration
+          C_WARN_ERROR_RETURN_TYPE -Werror=return-type
+          C_WARN_NO_AUTOLOGICAL_COMPARE -Wno-tautological-compare
+          C_WARN_NO_UNKNOWN_PRAGMAS -Wno-unknown-pragmas
+          C_WARN_NO_CHAR_SUBSCRIPTS -Wno-char-subscripts
+          C_WARN_STRICT_PROTOTYPES -Wstrict-prototypes
+          C_WARN_MISSING_PROTOTYPES -Wmissing-prototypes
+          C_WARN_UNUSED_PARAMETER -Wunused-parameter
+          C_WARN_UNDEF -Wundef
+          C_WARN_UNDEF_PREFIX -Wundef-prefix
 
-    C_WARN_ERROR_UNGUARDED_AVAILABILITY_NEW -Werror=unguarded-availability-new
+          C_WARN_ERROR_UNGUARDED_AVAILABILITY_NEW -Werror=unguarded-availability-new
   )
 
   add_check_cxx_compiler_flags(
-    CXX_WARNINGS
+          CXX_WARNINGS
 
-    CXX_WARN_ALL ${_Wall_flag}
+          CXX_WARN_ALL ${_Wall_flag}
 
-    CXX_WARN_NO_AUTOLOGICAL_COMPARE -Wno-tautological-compare
-    CXX_WARN_NO_UNKNOWN_PRAGMAS -Wno-unknown-pragmas
-    CXX_WARN_NO_CHAR_SUBSCRIPTS -Wno-char-subscripts
+          CXX_WARN_NO_AUTOLOGICAL_COMPARE -Wno-tautological-compare
+          CXX_WARN_NO_UNKNOWN_PRAGMAS -Wno-unknown-pragmas
+          CXX_WARN_NO_CHAR_SUBSCRIPTS -Wno-char-subscripts
 
-    # We get a lot of these, if its a problem a developer needs to look into it.
-    CXX_WARN_NO_OVERLOADED_VIRTUAL -Wno-overloaded-virtual
+          # We get a lot of these, if its a problem a developer needs to look into it.
+          CXX_WARN_NO_OVERLOADED_VIRTUAL -Wno-overloaded-virtual
 
-    CXX_WARN_NO_SIGN_COMPARE -Wno-sign-compare
-    CXX_WARN_NO_INVALID_OFFSETOF -Wno-invalid-offsetof
+          CXX_WARN_NO_SIGN_COMPARE -Wno-sign-compare
+          CXX_WARN_NO_INVALID_OFFSETOF -Wno-invalid-offsetof
 
-    # Apple Clang (tested on version 12) doesn't support this flag while LLVM Clang 11 does.
-    CXX_WARN_NO_SUGGEST_OVERRIDE -Wno-suggest-override
+          # Apple Clang (tested on version 12) doesn't support this flag while LLVM Clang 11 does.
+          CXX_WARN_NO_SUGGEST_OVERRIDE -Wno-suggest-override
 
-    CXX_WARN_UNDEF -Wundef
-    CXX_WARN_UNDEF_PREFIX -Wundef-prefix
-    CXX_WARN_UNUSED_PARAMETER -Wunused-parameter
+          CXX_WARN_UNDEF -Wundef
+          CXX_WARN_UNDEF_PREFIX -Wundef-prefix
+          CXX_WARN_UNUSED_PARAMETER -Wunused-parameter
 
-    # Prevents linking errors with MSVC.
-    CXX_WARN_MISMATCHED_TAGS -Wmismatched-tags
+          # Prevents linking errors with MSVC.
+          CXX_WARN_MISMATCHED_TAGS -Wmismatched-tags
 
-    # Gives too many unfixable warnings.
-    # `C_WARN_UNUSED_MACROS -Wunused-macros`
-    # `CXX_WARN_UNUSED_MACROS -Wunused-macros`
+          # Gives too many unfixable warnings.
+          # `C_WARN_UNUSED_MACROS -Wunused-macros`
+          # `CXX_WARN_UNUSED_MACROS -Wunused-macros`
 
-    CXX_WARN_ERROR_UNGUARDED_AVAILABILITY_NEW -Werror=unguarded-availability-new
+          CXX_WARN_ERROR_UNGUARDED_AVAILABILITY_NEW -Werror=unguarded-availability-new
   )
   # ---------------------
   # Suppress Strict Flags
@@ -2147,154 +2169,154 @@ elseif(CMAKE_C_COMPILER_ID MATCHES "Clang")
   # flags to undo strict flags
 
   add_check_c_compiler_flags(
-    C_AND_CXX_REMOVE_STRICT_FLAGS
+          C_AND_CXX_REMOVE_STRICT_FLAGS
 
-    C_AND_CXX_WARN_NO_UNUSED_PARAMETER -Wno-unused-parameter
-    C_AND_CXX_WARN_NO_UNUSED_VARIABLE -Wno-unused-variable
-    C_AND_CXX_WARN_NO_UNUSED_MACROS -Wno-unused-macros
-    C_AND_CXX_WARN_NO_MISLEADING_INDENTATION -Wno-misleading-indentation
+          C_AND_CXX_WARN_NO_UNUSED_PARAMETER -Wno-unused-parameter
+          C_AND_CXX_WARN_NO_UNUSED_VARIABLE -Wno-unused-variable
+          C_AND_CXX_WARN_NO_UNUSED_MACROS -Wno-unused-macros
+          C_AND_CXX_WARN_NO_MISLEADING_INDENTATION -Wno-misleading-indentation
 
-    C_AND_CXX_WARN_NO_MISSING_VARIABLE_DECLARATIONS -Wno-missing-variable-declarations
-    C_AND_CXX_WARN_NO_INCOMPAT_PTR_DISCARD_QUAL -Wno-incompatible-pointer-types-discards-qualifiers
-    C_AND_CXX_WARN_NO_UNUSED_FUNCTION -Wno-unused-function
-    C_AND_CXX_WARN_NO_INT_TO_VOID_POINTER_CAST -Wno-int-to-void-pointer-cast
-    C_AND_CXX_WARN_NO_MISSING_PROTOTYPES -Wno-missing-prototypes
-    C_AND_CXX_WARN_NO_DUPLICATE_ENUM -Wno-duplicate-enum
-    C_AND_CXX_WARN_NO_UNDEF -Wno-undef
-    C_AND_CXX_WARN_NO_MISSING_NORETURN -Wno-missing-noreturn
-    C_AND_CXX_WARN_NO_UNUSED_BUT_SET_VARIABLE -Wno-unused-but-set-variable
-    C_AND_CXX_WARN_NO_DEPRECATED_DECLARATIONS -Wno-deprecated-declarations
-    C_AND_CXX_WARN_NO_STRICT_PROTOTYPES -Wno-strict-prototypes
-    C_AND_CXX_WARN_NO_BITWISE_INSTEAD_OF_LOGICAL -Wno-bitwise-instead-of-logical
-    C_AND_CXX_WARN_NO_IMPLICIT_CONST_INT_FLOAT_CONVERSION -Wno-implicit-const-int-float-conversion
-    C_AND_CXX_WARN_NO_SINGLE_BIT_BITFIELD_CONSTANT_CONVERSION -Wno-single-bit-bitfield-constant-conversion
+          C_AND_CXX_WARN_NO_MISSING_VARIABLE_DECLARATIONS -Wno-missing-variable-declarations
+          C_AND_CXX_WARN_NO_INCOMPAT_PTR_DISCARD_QUAL -Wno-incompatible-pointer-types-discards-qualifiers
+          C_AND_CXX_WARN_NO_UNUSED_FUNCTION -Wno-unused-function
+          C_AND_CXX_WARN_NO_INT_TO_VOID_POINTER_CAST -Wno-int-to-void-pointer-cast
+          C_AND_CXX_WARN_NO_MISSING_PROTOTYPES -Wno-missing-prototypes
+          C_AND_CXX_WARN_NO_DUPLICATE_ENUM -Wno-duplicate-enum
+          C_AND_CXX_WARN_NO_UNDEF -Wno-undef
+          C_AND_CXX_WARN_NO_MISSING_NORETURN -Wno-missing-noreturn
+          C_AND_CXX_WARN_NO_UNUSED_BUT_SET_VARIABLE -Wno-unused-but-set-variable
+          C_AND_CXX_WARN_NO_DEPRECATED_DECLARATIONS -Wno-deprecated-declarations
+          C_AND_CXX_WARN_NO_STRICT_PROTOTYPES -Wno-strict-prototypes
+          C_AND_CXX_WARN_NO_BITWISE_INSTEAD_OF_LOGICAL -Wno-bitwise-instead-of-logical
+          C_AND_CXX_WARN_NO_IMPLICIT_CONST_INT_FLOAT_CONVERSION -Wno-implicit-const-int-float-conversion
+          C_AND_CXX_WARN_NO_SINGLE_BIT_BITFIELD_CONSTANT_CONVERSION -Wno-single-bit-bitfield-constant-conversion
   )
 
   add_check_cxx_compiler_flags(
-    CXX_REMOVE_STRICT_FLAGS
+          CXX_REMOVE_STRICT_FLAGS
 
-    CXX_WARN_NO_NONTRIVIAL_MEMCALL -Wno-nontrivial-memcall
-    CXX_WARN_NO_UNUSED_PARAMETER -Wno-unused-parameter
-    CXX_WARN_NO_UNUSED_PRIVATE_FIELD -Wno-unused-private-field
-    CXX_WARN_NO_CXX11_NARROWING -Wno-c++11-narrowing
-    CXX_WARN_NO_NON_VIRTUAL_DTOR -Wno-non-virtual-dtor
-    CXX_WARN_NO_UNUSED_MACROS -Wno-unused-macros
-    CXX_WARN_NO_UNUSED_VARIABLE -Wno-unused-variable
-    CXX_WARN_NO_REORDER -Wno-reorder
-    CXX_WARN_NO_COMMENT -Wno-comment
-    CXX_WARN_NO_UNUSED_TYPEDEFS -Wno-unused-local-typedefs
-    CXX_WARN_NO_UNDEFINED_VAR_TEMPLATE -Wno-undefined-var-template
-    CXX_WARN_NO_INSTANTIATION_AFTER_SPECIALIZATION -Wno-instantiation-after-specialization
-    CXX_WARN_NO_MISLEADING_INDENTATION -Wno-misleading-indentation
-    CXX_WARN_NO_BITWISE_INSTEAD_OF_LOGICAL -Wno-bitwise-instead-of-logical
-    CXX_WARN_NO_IMPLICIT_CONST_INT_FLOAT_CONVERSION -Wno-implicit-const-int-float-conversion
-    CXX_WARN_NO_UNDEF -Wno-undef
-    CXX_WARN_NO_UNDEF_PREFIX -Wno-undef-prefix
-    CXX_WARN_NO_INCONSISTENT_MISSING_OVERRIDE -Wno-inconsistent-missing-override
+          CXX_WARN_NO_NONTRIVIAL_MEMCALL -Wno-nontrivial-memcall
+          CXX_WARN_NO_UNUSED_PARAMETER -Wno-unused-parameter
+          CXX_WARN_NO_UNUSED_PRIVATE_FIELD -Wno-unused-private-field
+          CXX_WARN_NO_CXX11_NARROWING -Wno-c++11-narrowing
+          CXX_WARN_NO_NON_VIRTUAL_DTOR -Wno-non-virtual-dtor
+          CXX_WARN_NO_UNUSED_MACROS -Wno-unused-macros
+          CXX_WARN_NO_UNUSED_VARIABLE -Wno-unused-variable
+          CXX_WARN_NO_REORDER -Wno-reorder
+          CXX_WARN_NO_COMMENT -Wno-comment
+          CXX_WARN_NO_UNUSED_TYPEDEFS -Wno-unused-local-typedefs
+          CXX_WARN_NO_UNDEFINED_VAR_TEMPLATE -Wno-undefined-var-template
+          CXX_WARN_NO_INSTANTIATION_AFTER_SPECIALIZATION -Wno-instantiation-after-specialization
+          CXX_WARN_NO_MISLEADING_INDENTATION -Wno-misleading-indentation
+          CXX_WARN_NO_BITWISE_INSTEAD_OF_LOGICAL -Wno-bitwise-instead-of-logical
+          CXX_WARN_NO_IMPLICIT_CONST_INT_FLOAT_CONVERSION -Wno-implicit-const-int-float-conversion
+          CXX_WARN_NO_UNDEF -Wno-undef
+          CXX_WARN_NO_UNDEF_PREFIX -Wno-undef-prefix
+          CXX_WARN_NO_INCONSISTENT_MISSING_OVERRIDE -Wno-inconsistent-missing-override
   )
   unset(_Wall_flag)
 
-elseif(CMAKE_C_COMPILER_ID STREQUAL "Intel")
+elseif (CMAKE_C_COMPILER_ID STREQUAL "Intel")
 
   add_check_c_compiler_flags(
-    C_WARNINGS
+          C_WARNINGS
 
-    C_WARN_ALL -Wall
-    C_WARN_POINTER_ARITH -Wpointer-arith
-    C_WARN_NO_UNKNOWN_PRAGMAS -Wno-unknown-pragmas
+          C_WARN_ALL -Wall
+          C_WARN_POINTER_ARITH -Wpointer-arith
+          C_WARN_NO_UNKNOWN_PRAGMAS -Wno-unknown-pragmas
   )
 
   add_check_cxx_compiler_flags(
-    CXX_WARNINGS
+          CXX_WARNINGS
 
-    CXX_WARN_ALL -Wall
-    CXX_WARN_NO_INVALID_OFFSETOF -Wno-invalid-offsetof
-    CXX_WARN_NO_SIGN_COMPARE -Wno-sign-compare
+          CXX_WARN_ALL -Wall
+          CXX_WARN_NO_INVALID_OFFSETOF -Wno-invalid-offsetof
+          CXX_WARN_NO_SIGN_COMPARE -Wno-sign-compare
   )
 
   # Disable numbered, false positives.
   string(APPEND C_WARNINGS " -wd188,186,144,913,556,858,597,177,1292,167,279,592,94,2722,3199")
   string(APPEND CXX_WARNINGS " -wd188,186,144,913,556,858,597,177,1292,167,279,592,94,2722,3199")
-elseif(CMAKE_C_COMPILER_ID STREQUAL "MSVC")
+elseif (CMAKE_C_COMPILER_ID STREQUAL "MSVC")
   # Most MSVC warnings are C & C++.
   set(_WARNINGS
-    # warning level:
-    "/W3"
-    "/w34062"  # switch statement contains 'default' but no 'case' labels
-    "/w34100"  # 'identifier' : unreferenced formal parameter
-    "/w34115"  # 'type' : named type definition in parentheses
-    "/w34189"  # local variable is initialized but not referenced
-    # see https://docs.microsoft.com/en-us/cpp/error-messages/compiler-warnings/c5038?view=vs-2017
-    "/w35038"  # order of initialization in c++ constructors
-    # disable:
-    "/wd4018"  # signed/unsigned mismatch
-    "/wd4146"  # unary minus operator applied to unsigned type, result still unsigned
-    "/wd4065"  # switch statement contains 'default' but no 'case' labels
-    "/wd4127"  # conditional expression is constant
-    "/wd4181"  # qualifier applied to reference type; ignored
-    "/wd4200"  # zero-sized array in struct/union
-    "/wd4244"  # conversion from 'type1' to 'type2', possible loss of data
-    "/wd4267"  # conversion from 'size_t' to 'type', possible loss of data
-    "/wd4305"  # truncation from 'type1' to 'type2'
-    "/wd4800"  # forcing value to bool 'true' or 'false'
-    "/wd4828"  # The file contains a character that is illegal
-    "/wd4996"  # identifier was declared deprecated
-    "/wd4661"  # no suitable definition provided for explicit template instantiation request
-    # errors:
-    "/we4013"  # 'function' undefined; assuming extern returning int
-    "/we4133"  # incompatible pointer types
-    "/we4431"  # missing type specifier - int assumed
-    "/we4033"  # 'function' must return a value
+          # warning level:
+          "/W3"
+          "/w34062"  # switch statement contains 'default' but no 'case' labels
+          "/w34100"  # 'identifier' : unreferenced formal parameter
+          "/w34115"  # 'type' : named type definition in parentheses
+          "/w34189"  # local variable is initialized but not referenced
+          # see https://docs.microsoft.com/en-us/cpp/error-messages/compiler-warnings/c5038?view=vs-2017
+          "/w35038"  # order of initialization in c++ constructors
+          # disable:
+          "/wd4018"  # signed/unsigned mismatch
+          "/wd4146"  # unary minus operator applied to unsigned type, result still unsigned
+          "/wd4065"  # switch statement contains 'default' but no 'case' labels
+          "/wd4127"  # conditional expression is constant
+          "/wd4181"  # qualifier applied to reference type; ignored
+          "/wd4200"  # zero-sized array in struct/union
+          "/wd4244"  # conversion from 'type1' to 'type2', possible loss of data
+          "/wd4267"  # conversion from 'size_t' to 'type', possible loss of data
+          "/wd4305"  # truncation from 'type1' to 'type2'
+          "/wd4800"  # forcing value to bool 'true' or 'false'
+          "/wd4828"  # The file contains a character that is illegal
+          "/wd4996"  # identifier was declared deprecated
+          "/wd4661"  # no suitable definition provided for explicit template instantiation request
+          # errors:
+          "/we4013"  # 'function' undefined; assuming extern returning int
+          "/we4133"  # incompatible pointer types
+          "/we4431"  # missing type specifier - int assumed
+          "/we4033"  # 'function' must return a value
   )
 
   string(REPLACE ";" " " _WARNINGS "${_WARNINGS}")
   set(C_WARNINGS "${_WARNINGS}")
   set(CXX_WARNINGS "${_WARNINGS}")
   unset(_WARNINGS)
-endif()
+endif ()
 
 # Xcode enables additional warning flags by default. Disable some to match
 # command line build and other platforms more closely.
-if(XCODE)
+if (XCODE)
   set(CMAKE_XCODE_ATTRIBUTE_GCC_WARN_64_TO_32_BIT_CONVERSION NO)
-endif()
+endif ()
 
 # ensure python header is found since detection can fail, this could happen
 # with _any_ library but since we used a fixed python version this tends to
 # be most problematic.
-if(WITH_PYTHON)
-  if(NOT EXISTS "${PYTHON_INCLUDE_DIR}/Python.h")
+if (WITH_PYTHON)
+  if (NOT EXISTS "${PYTHON_INCLUDE_DIR}/Python.h")
     message(
-      FATAL_ERROR
-      "Missing: \"${PYTHON_INCLUDE_DIR}/Python.h\",\n"
-      "Set the cache entry 'PYTHON_INCLUDE_DIR' to point "
-      "to a valid python include path. Containing "
-      "Python.h for python version \"${PYTHON_VERSION}\""
+            FATAL_ERROR
+            "Missing: \"${PYTHON_INCLUDE_DIR}/Python.h\",\n"
+            "Set the cache entry 'PYTHON_INCLUDE_DIR' to point "
+            "to a valid python include path. Containing "
+            "Python.h for python version \"${PYTHON_VERSION}\""
     )
-  endif()
+  endif ()
 
-  if(WIN32)
+  if (WIN32)
     # Always use numpy bundled in precompiled libs.
-  elseif((WITH_PYTHON_INSTALL AND WITH_PYTHON_INSTALL_NUMPY) OR WITH_PYTHON_NUMPY)
-    if(("${PYTHON_NUMPY_PATH}" STREQUAL "") OR (${PYTHON_NUMPY_PATH} MATCHES NOTFOUND))
+  elseif ((WITH_PYTHON_INSTALL AND WITH_PYTHON_INSTALL_NUMPY) OR WITH_PYTHON_NUMPY)
+    if (("${PYTHON_NUMPY_PATH}" STREQUAL "") OR (${PYTHON_NUMPY_PATH} MATCHES NOTFOUND))
       set(_numpy_include "_core/include")
       find_python_package(numpy "${_numpy_include}")
       unset(_numpy_include)
-    endif()
-  endif()
+    endif ()
+  endif ()
 
-  if(WIN32 OR APPLE)
+  if (WIN32 OR APPLE)
     # Always copy from precompiled libs.
-  elseif(WITH_PYTHON_INSTALL_REQUESTS)
+  elseif (WITH_PYTHON_INSTALL_REQUESTS)
     find_python_package(requests "")
-  endif()
+  endif ()
 
-  if(WIN32 OR APPLE)
+  if (WIN32 OR APPLE)
     # Always copy from precompiled libs.
-  elseif(WITH_PYTHON_INSTALL_ZSTANDARD)
+  elseif (WITH_PYTHON_INSTALL_ZSTANDARD)
     find_python_package(zstandard "")
-  endif()
-endif()
+  endif ()
+endif ()
 
 # Select C++20 as the standard for C++ projects.
 set(CMAKE_CXX_STANDARD 20)
@@ -2305,75 +2327,75 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 # Visual Studio has all standards it supports available by default
 # Clang on windows copies this behavior and does not support these switches
-if((CMAKE_C_COMPILER_ID STREQUAL "GNU") OR
-   (CMAKE_C_COMPILER_ID MATCHES "Clang" AND (NOT MSVC)) OR
-   (CMAKE_C_COMPILER_ID STREQUAL "Intel"))
+if ((CMAKE_C_COMPILER_ID STREQUAL "GNU") OR
+(CMAKE_C_COMPILER_ID MATCHES "Clang" AND (NOT MSVC)) OR
+(CMAKE_C_COMPILER_ID STREQUAL "Intel"))
 
   # Use C11 + GNU extensions, works with GCC, Clang, ICC
   string(APPEND CMAKE_C_FLAGS " -std=gnu11")
-endif()
+endif ()
 
-if(WITH_COMPILER_SHORT_FILE_MACRO)
+if (WITH_COMPILER_SHORT_FILE_MACRO)
 
   set(_is_new_c TRUE)
-  if(DEFINED CACHE{C_MACRO_PREFIX_MAP})
+  if (DEFINED CACHE{C_MACRO_PREFIX_MAP})
     set(_is_new_c FALSE)
-  endif()
+  endif ()
   set(_is_new_cxx TRUE)
-  if(DEFINED CACHE{CXX_MACRO_PREFIX_MAP})
+  if (DEFINED CACHE{CXX_MACRO_PREFIX_MAP})
     set(_is_new_cxx FALSE)
-  endif()
+  endif ()
 
   # Use `-fmacro-prefix-map` for Clang and GCC (MSVC doesn't support this).
   set(C_PREFIX_MAP_FLAGS "")
   set(CXX_PREFIX_MAP_FLAGS "")
   add_check_c_compiler_flags(
-    C_PREFIX_MAP_FLAGS
-    C_MACRO_PREFIX_MAP -fmacro-prefix-map=foo=bar
+          C_PREFIX_MAP_FLAGS
+          C_MACRO_PREFIX_MAP -fmacro-prefix-map=foo=bar
   )
   add_check_cxx_compiler_flags(
-    CXX_PREFIX_MAP_FLAGS
-    CXX_MACRO_PREFIX_MAP -fmacro-prefix-map=foo=bar
+          CXX_PREFIX_MAP_FLAGS
+          CXX_MACRO_PREFIX_MAP -fmacro-prefix-map=foo=bar
   )
-  if(C_MACRO_PREFIX_MAP AND CXX_MACRO_PREFIX_MAP)
-    if(APPLE)
-      if(XCODE AND ${XCODE_VERSION} VERSION_LESS 12.0)
+  if (C_MACRO_PREFIX_MAP AND CXX_MACRO_PREFIX_MAP)
+    if (APPLE)
+      if (XCODE AND ${XCODE_VERSION} VERSION_LESS 12.0)
         # Developers may have say LLVM Clang-10.0.1 toolchain (which supports the flag)
         # with Xcode-11 (the Clang of which doesn't support the flag).
         message(
-          WARNING
-          "-fmacro-prefix-map flag is NOT supported by Clang shipped with Xcode-${XCODE_VERSION}."
-          " Some Xcode functionality in Product menu may not work. "
-          "Disabling WITH_COMPILER_SHORT_FILE_MACRO."
+                WARNING
+                "-fmacro-prefix-map flag is NOT supported by Clang shipped with Xcode-${XCODE_VERSION}."
+                " Some Xcode functionality in Product menu may not work. "
+                "Disabling WITH_COMPILER_SHORT_FILE_MACRO."
         )
         set(WITH_COMPILER_SHORT_FILE_MACRO OFF)
-      endif()
-    endif()
-    if(WITH_COMPILER_SHORT_FILE_MACRO)
+      endif ()
+    endif ()
+    if (WITH_COMPILER_SHORT_FILE_MACRO)
       path_ensure_trailing_slash(_src_dir "${CMAKE_SOURCE_DIR}")
       path_ensure_trailing_slash(_bin_dir "${CMAKE_BINARY_DIR}")
       # Keep this variable so it can be stripped from build-info.
       set(PLATFORM_CFLAGS_FMACRO_PREFIX_MAP
-        "-fmacro-prefix-map=\"${_src_dir}\"=\"\" -fmacro-prefix-map=\"${_bin_dir}\"=\"\"")
+              "-fmacro-prefix-map=\"${_src_dir}\"=\"\" -fmacro-prefix-map=\"${_bin_dir}\"=\"\"")
       string(APPEND PLATFORM_CFLAGS " ${PLATFORM_CFLAGS_FMACRO_PREFIX_MAP}")
       unset(_src_dir)
       unset(_bin_dir)
-    endif()
-  else()
-    if(_is_new_c OR _is_new_cxx)
+    endif ()
+  else ()
+    if (_is_new_c OR _is_new_cxx)
       message(
-        WARNING
-        "-fmacro-prefix-map flag is NOT supported by C/C++ compiler."
-        " Disabling WITH_COMPILER_SHORT_FILE_MACRO."
+              WARNING
+              "-fmacro-prefix-map flag is NOT supported by C/C++ compiler."
+              " Disabling WITH_COMPILER_SHORT_FILE_MACRO."
       )
-    endif()
+    endif ()
     set(WITH_COMPILER_SHORT_FILE_MACRO OFF)
-  endif()
+  endif ()
   unset(C_PREFIX_MAP_FLAGS)
   unset(CXX_PREFIX_MAP_FLAGS)
   unset(_is_new_c)
   unset(_is_new_cxx)
-endif()
+endif ()
 
 # Include warnings first, so its possible to disable them with user defined flags
 # eg: -Wno-uninitialized
@@ -2382,42 +2404,42 @@ set(CMAKE_CXX_FLAGS "${CXX_WARNINGS} ${CMAKE_CXX_FLAGS} ${PLATFORM_CFLAGS}")
 
 # defined above, platform specific but shared names
 mark_as_advanced(
-  CYCLES_OSL
-  OSL_LIB_EXEC
-  OSL_COMPILER
-  OSL_LIB_COMP
-  OSL_LIB_QUERY
-  OSL_INCLUDE_DIR
+        CYCLES_OSL
+        OSL_LIB_EXEC
+        OSL_COMPILER
+        OSL_LIB_COMP
+        OSL_LIB_QUERY
+        OSL_INCLUDE_DIR
 )
 
 mark_as_advanced(
-  LLVM_CONFIG
-  LLVM_ROOT_DIR
-  LLVM_LIBRARY
-  LLVM_VERSION
+        LLVM_CONFIG
+        LLVM_ROOT_DIR
+        LLVM_LIBRARY
+        LLVM_VERSION
 )
 
 
 # -------------------------------------------------------------------------------
 # Global Defines
 
-if(WITH_ASSERT_ABORT)
+if (WITH_ASSERT_ABORT)
   add_definitions(-DWITH_ASSERT_ABORT)
-endif()
+endif ()
 
 # NDEBUG is the standard C define to disable asserts.
-if(WITH_ASSERT_RELEASE)
+if (WITH_ASSERT_RELEASE)
   # CMake seemingly be setting the NDEBUG flag on its own already on some configurations
   # therefore we need to remove the flags if they happen to be set.
   remove_c_and_cxx_flag("-DNDEBUG") # GCC/CLang
   remove_c_and_cxx_flag("/DNDEBUG") # MSVC
-else()
+else ()
   set_property(DIRECTORY APPEND PROPERTY COMPILE_DEFINITIONS
-    $<$<CONFIG:Release>:NDEBUG>
-    $<$<CONFIG:MinSizeRel>:NDEBUG>
-    $<$<CONFIG:RelWithDebInfo>:NDEBUG>
+          $<$<CONFIG:Release>:NDEBUG>
+          $<$<CONFIG:MinSizeRel>:NDEBUG>
+          $<$<CONFIG:RelWithDebInfo>:NDEBUG>
   )
-endif()
+endif ()
 
 # message(STATUS "Using CFLAGS: ${CMAKE_C_FLAGS}")
 # message(STATUS "Using CXXFLAGS: ${CMAKE_CXX_FLAGS}")
@@ -2430,27 +2452,27 @@ include(build_files/cmake/testing.cmake)
 # -----------------------------------------------------------------------------
 # Add Sub-Directories
 
-if(WITH_BLENDER)
+if (WITH_BLENDER)
   add_subdirectory(intern)
   add_subdirectory(extern)
 
   # source after intern and extern to gather all
   # internal and external library information first, for test linking
   add_subdirectory(source)
-elseif(WITH_CYCLES_STANDALONE OR WITH_CYCLES_HYDRA_RENDER_DELEGATE)
+elseif (WITH_CYCLES_STANDALONE OR WITH_CYCLES_HYDRA_RENDER_DELEGATE)
   add_subdirectory(intern/atomic)
   add_subdirectory(intern/guardedalloc)
   add_subdirectory(intern/libc_compat)
   add_subdirectory(intern/sky)
 
   add_subdirectory(intern/cycles)
-  if(WITH_CUDA_DYNLOAD)
+  if (WITH_CUDA_DYNLOAD)
     add_subdirectory(extern/cuew)
-  endif()
-  if(WITH_HIP_DYNLOAD)
+  endif ()
+  if (WITH_HIP_DYNLOAD)
     add_subdirectory(extern/hipew)
-  endif()
-endif()
+  endif ()
+endif ()
 
 
 # -----------------------------------------------------------------------------
@@ -2462,9 +2484,9 @@ add_subdirectory(tests)
 # -----------------------------------------------------------------------------
 # Add Blender Application
 
-if(WITH_BLENDER)
+if (WITH_BLENDER)
   add_subdirectory(source/creator)
-endif()
+endif ()
 
 
 # -----------------------------------------------------------------------------
@@ -2483,31 +2505,40 @@ include(build_files/cmake/packaging.cmake)
 
 include(build_files/cmake/generate_datamodels.cmake)
 
+if (DEFINED LIBDIR)
+  add_custom_target(sync_libs
+          COMMAND ${CMAKE_COMMAND} -DFORCE=ON "-DLIBDIR=${LIBDIR}" -P "${CMAKE_SOURCE_DIR}/build_files/cmake/fetch_libraries.cmake"
+          WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
+          COMMENT "Syncing pinned precompiled libraries and Git LFS assets"
+          USES_TERMINAL
+  )
+endif ()
+
 
 # -----------------------------------------------------------------------------
 # Print Final Configuration
 
-if(FIRST_RUN)
+if (FIRST_RUN)
 
   set(_config_msg "\nBlender Configuration\n=====================")
 
   function(info_cfg_option
-    _setting
-    )
+          _setting
+  )
 
     set(_msg "  - ${_setting}")
     string(LENGTH "${_msg}" _len)
-    while("40" GREATER "${_len}")
+    while ("40" GREATER "${_len}")
       string(APPEND _msg " ")
       math(EXPR _len "${_len} + 1")
-    endwhile()
+    endwhile ()
 
     set(_config_msg "${_config_msg}\n${_msg}${${_setting}}" PARENT_SCOPE)
   endfunction()
 
   function(info_cfg_text
-    _text
-    )
+          _text
+  )
 
     set(_config_msg "${_config_msg}\n\n  ${_text}" PARENT_SCOPE)
   endfunction()
@@ -2553,18 +2584,18 @@ if(FIRST_RUN)
   info_cfg_text("GHOST Options:")
   info_cfg_option(WITH_GHOST_DEBUG)
   info_cfg_option(WITH_GHOST_SDL)
-  if(UNIX AND NOT APPLE)
+  if (UNIX AND NOT APPLE)
     info_cfg_option(WITH_GHOST_X11)
     info_cfg_option(WITH_GHOST_WAYLAND)
-    if(WITH_GHOST_X11)
+    if (WITH_GHOST_X11)
       info_cfg_option(WITH_GHOST_XDND)
       info_cfg_option(WITH_X11_XFIXES)
       info_cfg_option(WITH_X11_XINPUT)
-    endif()
-    if(WITH_GHOST_WAYLAND)
+    endif ()
+    if (WITH_GHOST_WAYLAND)
       info_cfg_option(WITH_GHOST_WAYLAND_DYNLOAD)
-    endif()
-  endif()
+    endif ()
+  endif ()
 
   info_cfg_text("Profiling Options:")
   info_cfg_option(WITH_TRACY)
@@ -2587,16 +2618,16 @@ if(FIRST_RUN)
   info_cfg_option(WITH_SDL_AUDIO)
   info_cfg_option(WITH_WASAPI)
 
-  if(WITH_PYTHON)
+  if (WITH_PYTHON)
     info_cfg_text("Python:")
     info_cfg_option(WITH_PYTHON_INSTALL)
-    if(WITH_PYTHON_INSTALL)
+    if (WITH_PYTHON_INSTALL)
       info_cfg_option(WITH_PYTHON_INSTALL_NUMPY)
       info_cfg_option(WITH_PYTHON_INSTALL_ZSTANDARD)
-    endif()
+    endif ()
     info_cfg_option(WITH_PYTHON_MODULE)
     info_cfg_option(WITH_PYTHON_SAFETY)
-  endif()
+  endif ()
 
   info_cfg_text("Modifiers:")
   info_cfg_option(WITH_MOD_FLUID)
@@ -2606,12 +2637,12 @@ if(FIRST_RUN)
   info_cfg_text("Rendering:")
   info_cfg_option(WITH_HYDRA)
 
-  if(WITH_CYCLES)
+  if (WITH_CYCLES)
     info_cfg_text("Rendering (Cycles):")
     info_cfg_option(WITH_CYCLES_OSL)
     info_cfg_option(WITH_CYCLES_EMBREE)
     info_cfg_option(WITH_CYCLES_PATH_GUIDING)
-    if(NOT APPLE)
+    if (NOT APPLE)
       info_cfg_option(WITH_CYCLES_DEVICE_OPTIX)
       info_cfg_option(WITH_CYCLES_DEVICE_CUDA)
       info_cfg_option(WITH_CYCLES_CUDA_BINARIES)
@@ -2620,8 +2651,8 @@ if(FIRST_RUN)
       info_cfg_option(WITH_CYCLES_DEVICE_HIP)
       info_cfg_option(WITH_CYCLES_HIP_BINARIES)
       info_cfg_option(WITH_CYCLES_DEVICE_HIPRT)
-    endif()
-  endif()
+    endif ()
+  endif ()
 
   info_cfg_text("Tests:")
   info_cfg_option(WITH_GTESTS)
@@ -2641,13 +2672,13 @@ if(FIRST_RUN)
   info_cfg_text("")
 
   message(STATUS "${_config_msg}")
-endif()
+endif ()
 
-if(0)
+if (0)
   print_all_vars()
-endif()
+endif ()
 
 # Should be the last step of configuration.
-if(POSTCONFIGURE_SCRIPT)
+if (POSTCONFIGURE_SCRIPT)
   include(${POSTCONFIGURE_SCRIPT})
-endif()
+endif ()

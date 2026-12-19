@@ -1,0 +1,315 @@
+
+    {
+      "name": "toolchain-win-x64-vs2022",
+      "hidden": true,
+      "inherits": "cond-windows",
+      "generator": "Visual Studio 17 2022",
+      "architecture": {
+        "value": "x64",
+        "strategy": "set"
+      }
+    },
+    {
+      "name": "toolchain-linux-x64-ninja",
+      "hidden": true,
+      "inherits": "cond-linux",
+      "generator": "Ninja"
+    },
+    {
+      "name": "toolchain-macos-arm64-ninja",
+      "hidden": true,
+      "inherits": "cond-macos",
+      "generator": "Ninja",
+      "cacheVariables": {
+        "CMAKE_OSX_ARCHITECTURES": "arm64"
+      }
+    },
+    {
+      "name": "type-release",
+      "hidden": true,
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release"
+      }
+    },
+
+    {
+      "name": "windows_Release_x64_ninja_Release",
+      "displayName": "Windows x64 Release (Ninja)",
+      "inherits": [
+        "base-common",
+        "toolchain-win-x64-ninja",
+        "profile-release",
+        "type-release"
+      ]
+    },
+    {
+      "name": "windows_Full_x64_ninja_Release",
+      "displayName": "Windows x64 Full (Ninja)",
+      "inherits": [
+        "base-common",
+        "toolchain-win-x64-ninja",
+        "profile-full",
+        "type-release"
+      ]
+    },
+    {
+      "name": "windows_Lite_x64_ninja_Release",
+      "displayName": "Windows x64 Lite (Ninja)",
+      "inherits": [
+        "base-common",
+        "toolchain-win-x64-ninja",
+        "profile-lite",
+        "type-release"
+      ]
+    },
+    {
+      "name": "windows_Developer_x64_ninja_Debug",
+      "displayName": "Windows x64 Developer Debug (Ninja)",
+      "inherits": [
+        "base-common",
+        "toolchain-win-x64-ninja",
+        "profile-developer",
+        "type-debug"
+      ]
+    },
+    {
+      "name": "windows_Developer_x64_ninja_Release",
+      "displayName": "Windows x64 Developer Release (Ninja)",
+      "inherits": [
+        "base-common",
+        "toolchain-win-x64-ninja",
+        "profile-developer",
+        "type-release"
+      ]
+    },
+    {
+      "name": "windows_Headless_x64_ninja_Release",
+      "displayName": "Windows x64 Headless (Ninja)",
+      "inherits": [
+        "base-common",
+        "toolchain-win-x64-ninja",
+        "profile-headless",
+        "type-release"
+      ]
+    },
+    {
+      "name": "windows_Bpy_x64_ninja_Release",
+      "displayName": "Windows x64 bpy Module (Ninja)",
+      "inherits": [
+        "base-common",
+        "toolchain-win-x64-ninja",
+        "profile-bpy",
+        "type-release"
+      ]
+    },
+    {
+      "name": "windows_Cycles_x64_ninja_Release",
+      "displayName": "Windows x64 Cycles Standalone (Ninja)",
+      "inherits": [
+        "base-common",
+        "toolchain-win-x64-ninja",
+        "profile-cycles",
+        "type-release"
+      ]
+    },
+    {
+      "name": "windows_Release_x64_vs2022",
+      "displayName": "Windows x64 Release (VS 2022)",
+      "inherits": [
+        "base-common",
+        "toolchain-win-x64-vs2022",
+        "profile-release"
+      ]
+    },
+    {
+      "name": "windows_Full_x64_vs2022",
+      "displayName": "Windows x64 Full (VS 2022)",
+      "inherits": [
+        "base-common",
+        "toolchain-win-x64-vs2022",
+        "profile-full"
+      ]
+    },
+    {
+      "name": "windows_Lite_x64_vs2022",
+      "displayName": "Windows x64 Lite (VS 2022)",
+      "inherits": [
+        "base-common",
+        "toolchain-win-x64-vs2022",
+        "profile-lite"
+      ]
+    },
+    {
+      "name": "windows_Release_arm64_ninja_Release",
+      "displayName": "Windows ARM64 Release (Ninja)",
+      "inherits": [
+        "base-common",
+        "toolchain-win-arm64-ninja",
+        "profile-release",
+        "type-release"
+      ]
+    },
+    {
+      "name": "linux_Release_x64_ninja_Release",
+      "displayName": "Linux x64 Release (Ninja)",
+      "inherits": [
+        "base-common",
+        "toolchain-linux-x64-ninja",
+        "profile-release",
+        "type-release"
+      ]
+    },
+    {
+      "name": "linux_Developer_x64_ninja_Debug",
+      "displayName": "Linux x64 Developer Debug (Ninja)",
+      "inherits": [
+        "base-common",
+        "toolchain-linux-x64-ninja",
+        "profile-developer",
+        "type-debug"
+      ]
+    },
+    {
+      "name": "macos_Release_arm64_ninja_Release",
+      "displayName": "macOS ARM64 Release (Ninja)",
+      "inherits": [
+        "base-common",
+        "toolchain-macos-arm64-ninja",
+        "profile-release",
+        "type-release"
+      ]
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "windows_Release_x64_ninja_Release",
+      "displayName": "Build & Install",
+      "configurePreset": "windows_Release_x64_ninja_Release",
+      "targets": [
+        "install"
+      ]
+    },
+    {
+      "name": "windows_Full_x64_ninja_Release",
+      "displayName": "Build & Install",
+      "configurePreset": "windows_Full_x64_ninja_Release",
+      "targets": [
+        "install"
+      ]
+    },
+    {
+      "name": "windows_Lite_x64_ninja_Release",
+      "displayName": "Build & Install",
+      "configurePreset": "windows_Lite_x64_ninja_Release",
+      "targets": [
+        "install"
+      ]
+    },
+    {
+      "name": "windows_Developer_x64_ninja_Debug",
+      "displayName": "Build & Install",
+      "configurePreset": "windows_Developer_x64_ninja_Debug",
+      "targets": [
+        "install"
+      ]
+    },
+    {
+      "name": "windows_Developer_x64_ninja_Release",
+      "displayName": "Build & Install",
+      "configurePreset": "windows_Developer_x64_ninja_Release",
+      "targets": [
+        "install"
+      ]
+    },
+    {
+      "name": "windows_Headless_x64_ninja_Release",
+      "displayName": "Build & Install",
+      "configurePreset": "windows_Headless_x64_ninja_Release",
+      "targets": [
+        "install"
+      ]
+    },
+    {
+      "name": "windows_Bpy_x64_ninja_Release",
+      "displayName": "Build & Install",
+      "configurePreset": "windows_Bpy_x64_ninja_Release",
+      "targets": [
+        "install"
+      ]
+    },
+    {
+      "name": "windows_Cycles_x64_ninja_Release",
+      "displayName": "Build & Install",
+      "configurePreset": "windows_Cycles_x64_ninja_Release",
+      "targets": [
+        "install"
+      ]
+    },
+    {
+      "name": "windows_Release_x64_vs2022_Release",
+      "displayName": "Build & Install (Release)",
+      "configurePreset": "windows_Release_x64_vs2022",
+      "configuration": "Release",
+      "targets": [
+        "install"
+      ]
+    },
+    {
+      "name": "windows_Release_x64_vs2022_Debug",
+      "displayName": "Build & Install (Debug)",
+      "configurePreset": "windows_Release_x64_vs2022",
+      "configuration": "Debug",
+      "targets": [
+        "install"
+      ]
+    },
+    {
+      "name": "windows_Full_x64_vs2022_Release",
+      "displayName": "Build & Install (Release)",
+      "configurePreset": "windows_Full_x64_vs2022",
+      "configuration": "Release",
+      "targets": [
+        "install"
+      ]
+    },
+    {
+      "name": "windows_Lite_x64_vs2022_Release",
+      "displayName": "Build & Install (Release)",
+      "configurePreset": "windows_Lite_x64_vs2022",
+      "configuration": "Release",
+      "targets": [
+        "install"
+      ]
+    },
+    {
+      "name": "windows_Release_arm64_ninja_Release",
+      "displayName": "Build & Install",
+      "configurePreset": "windows_Release_arm64_ninja_Release",
+      "targets": [
+        "install"
+      ]
+    },
+    {
+      "name": "linux_Release_x64_ninja_Release",
+      "displayName": "Build & Install",
+      "configurePreset": "linux_Release_x64_ninja_Release",
+      "targets": [
+        "install"
+      ]
+    },
+    {
+      "name": "linux_Developer_x64_ninja_Debug",
+      "displayName": "Build & Install",
+      "configurePreset": "linux_Developer_x64_ninja_Debug",
+      "targets": [
+        "install"
+      ]
+    },
+    {
+      "name": "macos_Release_arm64_ninja_Release",
+      "displayName": "Build & Install",
+      "configurePreset": "macos_Release_arm64_ninja_Release",
+      "targets": [
+        "install"
+      ]
+    }

@@ -1,0 +1,19 @@
+{
+  "version": 9,
+  "configurePresets": [
+    {
+      "name": "common-gen",
+      "hidden": true,
+      "binaryDir": "${sourceParentDir}/build_${presetName}",
+      "cacheVariables": {
+        "WITH_FETCH_LIBRARIES": "ON"
+      }
+    },
+    {
+      "name": "Ninja",
+      "hidden": true,
+      "generator": "Ninja",
+      "inherits": "common-gen"
+    }
+  ]
+}

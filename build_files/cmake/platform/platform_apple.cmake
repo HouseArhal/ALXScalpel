@@ -54,8 +54,14 @@ if(NOT DEFINED LIBDIR)
     set(LIBDIR ${CMAKE_SOURCE_DIR}/lib/macos_${CMAKE_OSX_ARCHITECTURES})
   endif()
 endif()
+if(WITH_FETCH_LIBRARIES)
+  blender_fetch_libraries("${CMAKE_SOURCE_DIR}" "${LIBDIR}")
+endif()
 if(NOT EXISTS "${LIBDIR}/.git")
-  message(FATAL_ERROR "Mac OSX requires pre-compiled libs at: '${LIBDIR}'")
+  message(FATAL_ERROR
+    "macOS requires pre-compiled libs at: '${LIBDIR}'. "
+    "Run `cmake -P \"${CMAKE_SOURCE_DIR}/build_files/cmake/fetch_libraries.cmake\"` to obtain them."
+  )
 endif()
 if(FIRST_RUN)
   message(STATUS "Using pre-compiled LIBDIR: ${LIBDIR}")

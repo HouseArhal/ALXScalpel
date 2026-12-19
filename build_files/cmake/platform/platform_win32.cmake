@@ -348,10 +348,15 @@ else()
     message(STATUS "Using pre-compiled LIBDIR: ${LIBDIR}")
   endif()
 endif()
+if(WITH_FETCH_LIBRARIES)
+  blender_fetch_libraries("${CMAKE_SOURCE_DIR}" "${LIBDIR}")
+endif()
+
 if(NOT EXISTS "${LIBDIR}/.git")
   message(FATAL_ERROR
     "\n\nWindows requires pre-compiled libs at: '${LIBDIR}'. "
-    "Please run `make update` in the blender source folder to obtain them."
+    "Run `cmake -P \"${CMAKE_SOURCE_DIR}/build_files/cmake/fetch_libraries.cmake\"` "
+    "or configure with `-DWITH_FETCH_LIBRARIES=ON` to obtain them."
   )
 endif()
 
