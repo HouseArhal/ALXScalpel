@@ -8,7 +8,7 @@
  * \ingroup bmesh
  */
 
-#include "BLI_compiler_attrs.hh"
+#include "BLI_compiler_attrs.h"
 
 #include "bmesh_class.hh"
 

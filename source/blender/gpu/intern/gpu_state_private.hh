@@ -8,7 +8,7 @@
 
 #pragma once
 
-#include "BLI_utildefines.hh"
+#include "BLI_utildefines.h"
 
 #include "GPU_state.hh"
 

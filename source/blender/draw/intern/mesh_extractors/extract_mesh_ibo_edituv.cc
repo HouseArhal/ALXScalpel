@@ -8,7 +8,7 @@
 
 #include "BKE_editmesh.hh"
 
-#include "BLI_math_geom_c.hh"
+#include "BLI_math_geom.h"
 
 #include "extract_mesh.hh"
 

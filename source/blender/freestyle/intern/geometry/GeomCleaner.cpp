@@ -27,7 +27,7 @@
 
 #include "BKE_global.hh"
 
-#include "BLI_sys_types.hh"
+#include "BLI_sys_types.h"
 
 using namespace std;
 

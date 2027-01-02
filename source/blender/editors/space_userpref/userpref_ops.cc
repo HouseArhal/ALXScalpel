@@ -14,14 +14,14 @@
 #include "DNA_screen_types.h"
 #include "DNA_space_types.h"
 
-#include "BLI_listbase.hh"
+#include "BLI_listbase.h"
 #ifdef WIN32
-#  include "BLI_winstuff.hh"
+#  include "BLI_winstuff.h"
 #endif
-#include "BLI_fileops.hh"
+#include "BLI_fileops.h"
 #include "BLI_path_utils.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utf8.hh"
+#include "BLI_string.h"
+#include "BLI_string_utf8.h"
 
 #include "BKE_callbacks.hh"
 #include "BKE_context.hh"

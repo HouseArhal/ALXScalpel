@@ -10,9 +10,8 @@
 
 #include <string>
 
-#include "BLI_assert.hh"
 #include "BLI_enum_flags.hh"
-#include "BLI_math_base_c.hh"
+#include "BLI_math_base.h"
 #include "BLI_set.hh"
 
 #include "DNA_customdata_types.h" /* for eCustomDataType */

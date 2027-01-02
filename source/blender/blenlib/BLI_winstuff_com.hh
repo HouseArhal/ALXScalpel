@@ -13,7 +13,7 @@
 #  error "This include is for Windows only!"
 #endif
 
-#include "BLI_sys_types.hh"
+#include "BLI_sys_types.h"
 
 #include <windows.h>
 

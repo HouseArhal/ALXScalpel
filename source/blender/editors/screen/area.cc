@@ -14,14 +14,14 @@
 
 #include "DNA_userdef_types.h"
 
-#include "BLI_linklist.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_vector_c.hh"
+#include "BLI_linklist.h"
+#include "BLI_listbase.h"
+#include "BLI_math_vector.h"
 #include "BLI_rand.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utf8.hh"
+#include "BLI_string.h"
+#include "BLI_string_utf8.h"
 #include "BLI_string_utils.hh"
-#include "BLI_utildefines.hh"
+#include "BLI_utildefines.h"
 
 #include "BKE_context.hh"
 #include "BKE_global.hh"
@@ -2425,6 +2425,10 @@ void ED_region_floating_init(ARegion *region)
 
 void ED_region_cursor_set(wmWindow *win, ScrArea *area, ARegion *region)
 {
+  if (region && region->runtime->type->do_lock) {
+    return;
+  }
+
   if (region != nullptr) {
     if ((region->runtime->gizmo_map != nullptr) &&
         WM_gizmomap_cursor_set(region->runtime->gizmo_map, win))

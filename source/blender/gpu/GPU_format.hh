@@ -8,8 +8,8 @@
 
 #pragma once
 
-#include "BLI_assert.hh"
-#include "BLI_sys_types.hh"
+#include "BLI_assert.h"
+#include "BLI_sys_types.h"
 
 namespace blender::gpu {
 

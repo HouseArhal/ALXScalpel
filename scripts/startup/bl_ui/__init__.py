@@ -7,6 +7,7 @@
 # support reloading sub-modules
 if "bpy" in locals():
     from importlib import reload
+
     _modules_loaded[:] = [reload(val) for val in _modules_loaded]
     del reload
 
@@ -63,13 +64,11 @@ _modules = [
     "properties_strip",
     "properties_strip_modifier",
     "generic_ui_list",
-
     # Generic Space Modules
     #
     # Depends on DNA_WORKSPACE_TOOL (C define).
     "space_toolsystem_common",
     "space_toolsystem_toolbar",
-
     "space_clip",
     "space_console",
     "space_dopesheet",
@@ -91,7 +90,6 @@ _modules = [
     "space_view3d",
     "space_view3d_sidebar",
     "space_view3d_toolbar",
-
     # XXX, keep last so panels show after all other tool options.
     "properties_workspace",
 ]
@@ -111,11 +109,13 @@ del _namespace
 @bpy.app.handlers.persistent
 def translation_update(_):
     from .properties_output import RENDER_PT_format
+
     RENDER_PT_format._frame_rate_args_prev = None
 
 
 def register():
     from bpy.utils import register_class
+
     for cls in classes:
         register_class(cls)
     for mod in _modules_loaded:
@@ -201,6 +201,7 @@ def unregister():
         bpy.app.handlers.translation_update_post.remove(translation_update)
     except ValueError:
         pass
+
 
 # Define a default UIList, when a list does not need any custom drawing...
 # Keep in sync with its #defined name in UI_interface.hh

@@ -6,9 +6,9 @@
  * \ingroup wm
  */
 
-#include "BLI_listbase.hh"
+#include "BLI_listbase.h"
 #ifndef NDEBUG
-#  include "BLI_threads.hh"
+#  include "BLI_threads.h"
 #endif
 
 #include "BKE_global.hh"

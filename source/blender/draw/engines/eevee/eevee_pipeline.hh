@@ -12,7 +12,7 @@
 
 #pragma once
 
-#include "BLI_math_bits.hh"
+#include "BLI_math_bits.h"
 
 #include "DRW_render.hh"
 

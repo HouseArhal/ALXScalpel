@@ -107,10 +107,10 @@ static const EnumPropertyItem rna_enum_mesh_remesh_mode_items[] = {
 #  include "DNA_scene_types.h"
 #  include "DNA_world_types.h"
 
-#  include "BLI_math_geom_c.hh"
-#  include "BLI_math_vector_c.hh"
-#  include "BLI_string.hh"
-#  include "BLI_string_utf8.hh"
+#  include "BLI_math_geom.h"
+#  include "BLI_math_vector.h"
+#  include "BLI_string.h"
+#  include "BLI_string_utf8.h"
 
 #  include "BKE_anonymous_attribute_id.hh"
 #  include "BKE_attribute.hh"
@@ -1879,7 +1879,7 @@ static PointerRNA rna_Mesh_vertex_color_new(Mesh *mesh,
   }
 
   PointerRNA attr_ptr = rna_AttributeGroup_lookup_string(RNA_id_pointer_create(&mesh->id),
-                                                         mesh->active_color_attribute,
+                                                         new_name,
                                                          ATTR_DOMAIN_MASK_CORNER,
                                                          CD_MASK_PROP_BYTE_COLOR);
   attr_ptr.type = RNA_MeshLoopColorLayer;

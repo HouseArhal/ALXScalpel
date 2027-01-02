@@ -12,10 +12,10 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_listbase.hh"
+#include "BLI_listbase.h"
 #include "BLI_path_utils.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_utildefines.hh"
+#include "BLI_string_utf8.h"
+#include "BLI_utildefines.h"
 
 #include "BKE_appdir.hh"
 #include "BKE_context.hh"
@@ -1016,6 +1016,7 @@ void ED_spacetype_file()
 
   st->spaceid = SPACE_FILE;
   STRNCPY_UTF8(st->name, "File");
+  st->struct_size = sizeof(SpaceFile);
 
   st->create = file_create;
   st->free = file_free;

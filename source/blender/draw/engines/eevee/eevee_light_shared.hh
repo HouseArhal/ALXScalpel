@@ -12,7 +12,7 @@
 #include "eevee_transform.hh"
 
 #ifndef GPU_SHADER
-#  include "BLI_math_bits.hh"
+#  include "BLI_math_bits.h"
 
 namespace blender::eevee {
 #endif

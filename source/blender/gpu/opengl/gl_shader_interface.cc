@@ -8,7 +8,7 @@
  * GPU shader interface (C --> GLSL)
  */
 
-#include "BLI_bitmap.hh"
+#include "BLI_bitmap.h"
 
 #include "gl_batch.hh"
 #include "gl_context.hh"

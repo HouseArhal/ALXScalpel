@@ -24,9 +24,9 @@
 #include "BKE_screen.hh"
 
 #include "BLI_bounds.hh"
-#include "BLI_listbase.hh"
+#include "BLI_listbase.h"
 #include "BLI_map.hh"
-#include "BLI_rect.hh"
+#include "BLI_rect.h"
 
 #include "ED_screen.hh"
 

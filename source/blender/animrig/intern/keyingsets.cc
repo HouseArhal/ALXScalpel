@@ -14,8 +14,8 @@
 #include "BKE_main.hh"
 #include "BKE_report.hh"
 
-#include "BLI_listbase.hh"
-#include "BLI_string.hh"
+#include "BLI_listbase.h"
+#include "BLI_string.h"
 
 #include "DEG_depsgraph.hh"
 

@@ -13,12 +13,14 @@
 #include "DNA_sequence_types.h"
 
 #include "BLI_bounds.hh"
-#include "BLI_listbase.hh"
+#include "BLI_listbase.h"
+#include "BLI_math_base.h"
 #include "BLI_math_base.hh"
-#include "BLI_math_base_c.hh"
 #include "BLI_math_matrix.hh"
 #include "BLI_math_vector_types.hh"
-#include "BLI_rect.hh"
+#include "BLI_rect.h"
+
+#include "BKE_scene.hh"
 
 #include "BLF_api.hh"
 
@@ -27,6 +29,7 @@
 #include "SEQ_edit.hh"
 #include "SEQ_iterator.hh"
 #include "SEQ_relations.hh"
+#include "SEQ_render.hh"
 #include "SEQ_sequencer.hh"
 #include "SEQ_time.hh"
 #include "SEQ_transform.hh"
@@ -429,7 +432,7 @@ static void strip_transform_handle_overwrite_split(Scene *scene,
   {
     return;
   }
-  edit_flag_for_removal(scene, seqbasep, split_strip);
+  edit_flag_for_removal(scene, split_strip);
   edit_remove_flagged_strips(scene, seqbasep);
 }
 
@@ -499,7 +502,7 @@ static void strip_transform_handle_overwrite(Scene *scene,
    * `SEQ_edit_strip_split()` also uses `SEQ_edit_remove_flagged_sequences()`. See #91096. */
   if (!strips_to_delete.is_empty()) {
     for (Strip *strip : strips_to_delete) {
-      edit_flag_for_removal(scene, seqbasep, strip);
+      edit_flag_for_removal(scene, strip);
     }
     edit_remove_flagged_strips(scene, seqbasep);
   }
@@ -592,6 +595,49 @@ void strip_channel_set(Strip *strip, int channel)
 /** \name Preview Image Transform
  * \{ */
 
+/** Get size of strip's rendered `ImBuf` (may be different than drawn boundbox in preview). */
+static int2 strip_source_size_get(const Scene *scene, const Strip *strip)
+{
+  const int2 parent_scene_size = int2(scene->r.xsch, scene->r.ysch);
+
+  switch (strip->type) {
+    case STRIP_TYPE_IMAGE: {
+      const StripElem *se = seq::render_give_stripelem(scene, strip, scene->r.cfra);
+      if (se == nullptr) {
+        return parent_scene_size;
+      }
+      return int2(se->orig_width, se->orig_height);
+    }
+    case STRIP_TYPE_MOVIE: {
+      const StripElem *se = strip->data->stripdata;
+      return int2(se->orig_width, se->orig_height);
+    }
+    case STRIP_TYPE_MOVIECLIP: {
+      const MovieClip *clip = strip->clip;
+      if (clip && clip->lastsize[0] != 0 && clip->lastsize[1] != 0) {
+        return int2(clip->lastsize[0], clip->lastsize[1]);
+      }
+      return parent_scene_size;
+    }
+    case STRIP_TYPE_SCENE: {
+      /* TODO(@john): Sequencer-input scene strips render at their parent sequencer scene's
+       * resolution; they should probably only render their own scene resolution. */
+      if (strip->scene == nullptr || (strip->flag & SEQ_SCENE_STRIPS) != 0) {
+        return parent_scene_size;
+      }
+      int width, height;
+      BKE_render_resolution(&strip->scene->r, false, &width, &height);
+      return int2(width, height);
+    }
+    case STRIP_TYPE_COLOR: {
+      const SolidColorVars *cv = static_cast<const SolidColorVars *>(strip->effectdata);
+      return int2(cv->width, cv->height);
+    }
+    default:
+      return parent_scene_size;
+  }
+}
+
 float2 image_transform_mirror_factor_get(const Strip *strip)
 {
   float2 mirror(1.0f, 1.0f);
@@ -605,46 +651,29 @@ float2 image_transform_mirror_factor_get(const Strip *strip)
   return mirror;
 }
 
-float2 image_transform_raw_size_get(const Scene *scene, const Strip *strip)
+float2 image_transform_box_size_get(const Scene *scene, const Strip *strip)
 {
-  float2 scene_render_size(scene->r.xsch, scene->r.ysch);
-
-  if (ELEM(strip->type, STRIP_TYPE_MOVIE, STRIP_TYPE_IMAGE)) {
-    const StripElem *selem = strip->data->stripdata;
-    return {float(selem->orig_width), float(selem->orig_height)};
-  }
-
-  if (strip->type == STRIP_TYPE_MOVIECLIP) {
-    const MovieClip *clip = strip->clip;
-    if (clip != nullptr && clip->lastsize[0] != 0 && clip->lastsize[1] != 0) {
-      return {float(clip->lastsize[0]), float(clip->lastsize[1])};
-    }
-  }
-
-  if (strip->type == STRIP_TYPE_COLOR) {
-    const SolidColorVars *data = static_cast<const SolidColorVars *>(strip->effectdata);
-    return {float(data->width), float(data->height)};
-  }
+  const int2 source_size = strip_source_size_get(scene, strip);
 
   if (strip->type == STRIP_TYPE_TEXT) {
     TextVars *data = static_cast<TextVars *>(strip->effectdata);
     std::scoped_lock runtime_lock(text_runtime_mutex_get());
-    text_effect_update_runtime(nullptr, *data, int2(scene_render_size));
+    text_effect_update_runtime(nullptr, *data, source_size);
     BLF_disable(data->runtime->font, BLF_BOLD | BLF_ITALIC);
     const float2 text_size(float(BLI_rcti_size_x(&data->runtime->text_boundbox)),
                            float(BLI_rcti_size_y(&data->runtime->text_boundbox)));
     return text_size;
   }
 
-  return scene_render_size;
+  return float2(source_size);
 }
 
 /* Convert origin from a 0->1 range (where (0,0) is the bottom left of the image)
- * to the offset in view-space pixels from an image's center. */
+ * to the offset in image-space pixels from an image's center. */
 static float2 convert_origin_to_image_offset(const Scene *scene, const Strip *strip, float2 origin)
 {
-  const float2 image_size = image_transform_raw_size_get(scene, strip);
-  return image_size * origin - (image_size / 2.0f);
+  const float2 box_size = image_transform_box_size_get(scene, strip);
+  return box_size * origin - (box_size / 2.0f);
 }
 
 float2 image_transform_origin_get(const Scene *scene, const Strip *strip)
@@ -655,9 +684,9 @@ float2 image_transform_origin_get(const Scene *scene, const Strip *strip)
     return tr->origin;
   }
 
-  /* Text strips 'fake' smaller bounds but their true image size is the size of the render. We must
+  /* Text strips are the only type where their box is not the size of the rendered image. We must
    * convert from an origin relative to the text box -> an origin relative to the whole render. */
-  const float2 text_size = image_transform_raw_size_get(scene, strip);
+  const float2 text_size = image_transform_box_size_get(scene, strip);
   const float2 render_size(scene->r.xsch, scene->r.ysch);
 
   /* Before we scale the text origin down to produce the render origin, we must offset the origin
@@ -667,30 +696,39 @@ float2 image_transform_origin_get(const Scene *scene, const Strip *strip)
   return render_origin;
 }
 
+static float2 image_transform_viewport_scale_get(const Scene *scene, const Strip *strip)
+{
+  const float2 viewport_pixel_aspect(scene->r.xasp / scene->r.yasp, 1.0f);
+  return image_transform_mirror_factor_get(strip) * viewport_pixel_aspect;
+}
+
 float2 image_transform_origin_preview_offset_get(const Scene *scene, const Strip *strip)
 {
   const StripTransform *tr = strip->data->transform;
-  const float2 origin_offset = convert_origin_to_image_offset(scene, strip, tr->origin);
+  const float2 origin_offset_imgpx = convert_origin_to_image_offset(scene, strip, tr->origin);
 
-  const float2 viewport_pixel_aspect(scene->r.xasp / scene->r.yasp, 1.0f);
-  const float2 mirror = image_transform_mirror_factor_get(strip);
-  return (origin_offset + float2(tr->xofs, tr->yofs)) * mirror * viewport_pixel_aspect;
+  /* Note that we do not have to consider the strip's rotation or scaling here, since they always
+   * act with respect to the origin, and thus do not change the origin's position. */
+  return (float2(tr->xofs, tr->yofs) + origin_offset_imgpx) *
+         image_transform_viewport_scale_get(scene, strip);
 }
 
-float3x3 image_transform_matrix_get(const Scene *scene, const Strip *strip)
+float3x3 image_transform_matrix_get(const Scene *scene, const Strip *strip, bool apply_rotation)
 {
   const StripTransform *tr = strip->data->transform;
+  const float rotation = apply_rotation ? tr->rotation : 0.0f;
   const float3x3 matrix = math::from_loc_rot_scale<float3x3>(
-      float2(tr->xofs, tr->yofs), tr->rotation, float2(tr->scale_x, tr->scale_y));
+      float2(tr->xofs, tr->yofs), rotation, float2(tr->scale_x, tr->scale_y));
+  const float2 origin_offset_imgpx = convert_origin_to_image_offset(scene, strip, tr->origin);
 
-  const float2 origin_offset = convert_origin_to_image_offset(scene, strip, tr->origin);
-  return math::from_origin_transform(matrix, origin_offset);
+  return math::from_scale<float3x3>(image_transform_viewport_scale_get(scene, strip)) *
+         math::from_origin_transform(matrix, origin_offset_imgpx);
 }
 
-Array<float2> image_transform_quad_get(const Scene *scene, const Strip *strip)
+Array<float2> image_transform_quad_get(const Scene *scene, const Strip *strip, bool apply_rotation)
 {
   constexpr int num_corners = 4;
-  const float2 image_size = image_transform_raw_size_get(scene, strip);
+  const float2 box_size = image_transform_box_size_get(scene, strip);
 
   /* Raw quad before any rotation/scaling or text anchoring is applied.
    *
@@ -699,10 +737,10 @@ Array<float2> image_transform_quad_get(const Scene *scene, const Strip *strip)
   const StripCrop no_crop{};
   const StripCrop *crop = (strip->type == STRIP_TYPE_TEXT) ? &no_crop : strip->data->crop;
   float2 quad[num_corners]{
-      {(image_size.x / 2) - crop->right, (image_size.y / 2) - crop->top},     /* Top right. */
-      {(image_size.x / 2) - crop->right, (-image_size.y / 2) + crop->bottom}, /* Bottom right. */
-      {(-image_size.x / 2) + crop->left, (-image_size.y / 2) + crop->bottom}, /* Bottom left. */
-      {(-image_size.x / 2) + crop->left, (image_size.y / 2) - crop->top},     /* Top left. */
+      {(box_size.x / 2) - crop->right, (box_size.y / 2) - crop->top},     /* Top right. */
+      {(box_size.x / 2) - crop->right, (-box_size.y / 2) + crop->bottom}, /* Bottom right. */
+      {(-box_size.x / 2) + crop->left, (-box_size.y / 2) + crop->bottom}, /* Bottom left. */
+      {(-box_size.x / 2) + crop->left, (box_size.y / 2) - crop->top},     /* Top left. */
   };
 
   if (strip->type == STRIP_TYPE_TEXT) {
@@ -711,24 +749,24 @@ Array<float2> image_transform_quad_get(const Scene *scene, const Strip *strip)
 
     switch (data->anchor_x) {
       case SEQ_TEXT_ANCHOR_X_LEFT:
-        offset.x += image_size.x / 2.0f;
+        offset.x += box_size.x / 2.0f;
         break;
       case SEQ_TEXT_ANCHOR_X_CENTER:
         break;
       case SEQ_TEXT_ANCHOR_X_RIGHT:
-        offset.x += -image_size.x / 2.0f;
+        offset.x += -box_size.x / 2.0f;
         break;
       default:
         break;
     }
     switch (data->anchor_y) {
       case SEQ_TEXT_ANCHOR_Y_BOTTOM:
-        offset.y += image_size.y / 2.0f;
+        offset.y += box_size.y / 2.0f;
         break;
       case SEQ_TEXT_ANCHOR_Y_CENTER:
         break;
       case SEQ_TEXT_ANCHOR_Y_TOP:
-        offset.y += -image_size.y / 2.0f;
+        offset.y += -box_size.y / 2.0f;
         break;
       default:
         break;
@@ -739,14 +777,11 @@ Array<float2> image_transform_quad_get(const Scene *scene, const Strip *strip)
     }
   }
 
-  const float3x3 matrix = image_transform_matrix_get(scene, strip);
-  const float2 viewport_pixel_aspect(scene->r.xasp / scene->r.yasp, 1.0f);
-  const float2 mirror = image_transform_mirror_factor_get(strip);
+  const float3x3 matrix = image_transform_matrix_get(scene, strip, apply_rotation);
 
   Array<float2> quad_final(num_corners);
   for (const int i : IndexRange(num_corners)) {
-    const float2 point = math::transform_point(matrix, quad[i]);
-    quad_final[i] = point * mirror * viewport_pixel_aspect;
+    quad_final[i] = math::transform_point(matrix, quad[i]);
   }
   return quad_final;
 }
@@ -768,15 +803,15 @@ static Bounds<float2> negative_bounds()
 
 Bounds<float2> image_transform_bounding_box_from_strips_get(Scene *scene, Span<Strip *> strips)
 {
-  Bounds<float2> box = negative_bounds();
+  Bounds<float2> bounding_box = negative_bounds();
 
   for (Strip *strip : strips) {
     const Array<float2> quad = image_transform_quad_get(scene, strip);
-    const Bounds<float2> strip_box = *bounds::min_max(quad.as_span());
-    box = bounds::merge(box, strip_box);
+    const Bounds<float2> strip_bounding_box = *bounds::min_max(quad.as_span());
+    bounding_box = bounds::merge(bounding_box, strip_bounding_box);
   }
 
-  return box;
+  return bounding_box;
 }
 
 /** \} */

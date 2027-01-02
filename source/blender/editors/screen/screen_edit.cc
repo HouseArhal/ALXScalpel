@@ -16,10 +16,10 @@
 #include "DNA_scene_types.h"
 #include "DNA_userdef_types.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_rect.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_utildefines.hh"
+#include "BLI_listbase.h"
+#include "BLI_rect.h"
+#include "BLI_string_utf8.h"
+#include "BLI_utildefines.h"
 
 #include "BKE_context.hh"
 #include "BKE_global.hh"
@@ -1249,6 +1249,7 @@ static void screen_global_area_refresh(wmWindow *win,
 
   if (area) {
     screen_area_set_geometry_rect(area, rect);
+    screen->do_refresh = true;
   }
   else {
     area = screen_area_create_with_geometry(&win->global_areas, rect, space_type);

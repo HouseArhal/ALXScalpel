@@ -23,12 +23,11 @@
 #include "DNA_space_types.h"
 #include "DNA_world_types.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_vector_c.hh"
+#include "BLI_listbase.h"
+#include "BLI_math_vector.h"
 #include "BLI_path_utils.hh"
-#include "BLI_string.hh"
 #include "BLI_string_utils.hh"
-#include "BLI_utildefines.hh"
+#include "BLI_utildefines.h"
 
 #include "BLT_translation.hh"
 
@@ -167,7 +166,7 @@ static bool object_materials_supported_poll_ex(bContext *C, const Object *ob)
   }
 
   /* Material linked to object. */
-  if (ob->matbits && ob->actcol && ob->matbits[ob->actcol - 1]) {
+  if (ob->matbits && ob->actcol >= 1 && ob->actcol <= ob->totcol && ob->matbits[ob->actcol - 1]) {
     return true;
   }
 
@@ -321,7 +320,9 @@ static wmOperatorStatus material_slot_assign_exec(bContext *C, wmOperator * /*op
     if (ob->totcol == 0) {
       continue;
     }
-    if (obact && (mat_active == BKE_object_material_get(ob, obact->actcol))) {
+    if (obact && (obact->actcol >= 1 && obact->actcol <= ob->totcol) &&
+        (mat_active == BKE_object_material_get(ob, obact->actcol)))
+    {
       /* Avoid searching since there may be multiple slots with the same material.
        * For the active object or duplicates: match the material slot index first. */
       mat_nr_active = obact->actcol - 1;
@@ -629,6 +630,8 @@ static wmOperatorStatus material_slot_move_exec(bContext *C, wmOperator *op)
   if (!ob || ob->totcol < 2) {
     return OPERATOR_CANCELLED;
   }
+
+  BKE_object_material_active_index_sanitize(ob);
 
   /* up */
   if (dir == 1 && ob->actcol > 1) {
@@ -2858,10 +2861,6 @@ static wmOperatorStatus paste_material_exec(bContext *C, wmOperator *op)
 
   /* Read copy buffer .blend file. */
   char filepath[FILE_MAX];
-  Main *temp_bmain = BKE_main_new();
-
-  STRNCPY(temp_bmain->filepath, BKE_main_blendfile_path_from_global());
-
   material_copybuffer_filepath_get(filepath, sizeof(filepath));
 
   /* NOTE(@ideasman42) The node tree might reference different kinds of ID types.
@@ -2881,9 +2880,9 @@ static wmOperatorStatus paste_material_exec(bContext *C, wmOperator *op)
        * Note that object data is *not* included. */
       FILTER_ID_OB);
 
-  if (!BKE_copybuffer_read(temp_bmain, filepath, op->reports, ntree_filter)) {
+  Main *temp_bmain = BKE_copybuffer_read(*bmain, filepath, op->reports, ntree_filter);
+  if (!temp_bmain) {
     BKE_report(op->reports, RPT_ERROR, "Internal clipboard is empty");
-    BKE_main_free(temp_bmain);
     return OPERATOR_CANCELLED;
   }
 

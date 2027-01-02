@@ -18,7 +18,7 @@
 
 #include "blendthumb.hh"
 
-#include "BLI_filereader.hh"
+#include "BLI_filereader.h"
 
 #pragma comment(lib, "shlwapi.lib")
 

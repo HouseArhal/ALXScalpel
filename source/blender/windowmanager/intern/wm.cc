@@ -21,10 +21,10 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_ghash.hh"
-#include "BLI_listbase.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_utildefines.hh"
+#include "BLI_ghash.h"
+#include "BLI_listbase.h"
+#include "BLI_string_utf8.h"
+#include "BLI_utildefines.h"
 
 #include "BLT_translation.hh"
 
@@ -169,7 +169,9 @@ static void window_manager_blend_read_data(BlendDataReader *reader, ID *id)
       win.workspace_hook->temp_layout_store = nullptr;
     }
 
-    BKE_screen_area_map_blend_read_data(reader, &win.global_areas);
+    if (!BKE_screen_area_map_blend_read_data(reader, &win.global_areas)) {
+      BLO_read_data_invalidate(reader, "Corrupt .blend file, failed to read window areas.");
+    }
 
     win.active = 0;
 
@@ -577,8 +579,11 @@ void wm_close_and_free(bContext *C, wmWindowManager *wm)
   wm_xr_data_free(wm);
 
   while (wmWindow *win = static_cast<wmWindow *>(BLI_pophead(&wm->windows))) {
-    /* Prevent draw clear to use screen. */
-    BKE_workspace_active_set(win->workspace_hook, nullptr);
+    /* Prevent draw clear to use screen. `workspace_hook` may be null for a window that was not
+     * completely read from an invalid file. */
+    if (win->workspace_hook != nullptr) {
+      BKE_workspace_active_set(win->workspace_hook, nullptr);
+    }
     wm_window_free(C, wm, win);
   }
 

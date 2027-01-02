@@ -10,7 +10,7 @@
 
 #include <OpenImageIO/imageio.h>
 
-#include "BLI_threads.hh"
+#include "BLI_threads.h"
 
 namespace blender {
 

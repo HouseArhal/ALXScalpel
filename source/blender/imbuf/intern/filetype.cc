@@ -8,7 +8,7 @@
 
 #include <cstddef>
 
-#include "BLI_utildefines.hh"
+#include "BLI_utildefines.h"
 
 #include "IMB_colormanagement.hh"
 #include "IMB_filetype.hh"

@@ -35,18 +35,19 @@
 #include "GHOST_Types.hh"
 
 #include "BLI_enum_flags.hh"
-#include "BLI_fileops.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_vector_c.hh"
+#include "BLI_fileops.h"
+#include "BLI_listbase.h"
+#include "BLI_math_vector.h"
 #include "BLI_path_utils.hh"
-#include "BLI_rect.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_system.hh"
-#include "BLI_time.hh"
+#include "BLI_rect.h"
+#include "BLI_string.h"
+#include "BLI_string_utf8.h"
+#include "BLI_system.h"
+#include "BLI_time.h"
 
 #include "BLT_translation.hh"
 
+#include "BKE_autoexec.hh"
 #include "BKE_blender_version.h"
 #include "BKE_context.hh"
 #include "BKE_global.hh"
@@ -103,7 +104,7 @@
 
 /* For assert. */
 #ifndef NDEBUG
-#  include "BLI_threads.hh"
+#  include "BLI_threads.h"
 #endif
 
 namespace blender {
@@ -1984,6 +1985,15 @@ static bool ghost_event_proc(const GHOST_IEvent *ghost_event, GHOST_TUserDataPtr
         PointerRNA props_ptr = WM_operator_properties_create_ptr(ot);
         RNA_string_set(&props_ptr, "filepath", path);
         RNA_boolean_set(&props_ptr, "display_file_selector", false);
+        /* There is no file selector to show the "Trusted Source" option, use its default. */
+        RNA_boolean_set(&props_ptr,
+                        "use_scripts",
+                        BKE_autoexec_default_trust_source(path,
+                                                          {
+                                                              .skip_overrides = false,
+                                                              .canonicalize = true,
+                                                              .strip_filename = true,
+                                                          }));
         WM_operator_name_call_ptr(C, ot, wm::OpCallContext::InvokeDefault, &props_ptr, nullptr);
         WM_operator_properties_free(&props_ptr);
 

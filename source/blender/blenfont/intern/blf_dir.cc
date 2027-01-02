@@ -18,8 +18,8 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_fileops.hh"
-#include "BLI_string.hh"
+#include "BLI_fileops.h"
+#include "BLI_string.h"
 
 #include "blf_internal.hh"
 

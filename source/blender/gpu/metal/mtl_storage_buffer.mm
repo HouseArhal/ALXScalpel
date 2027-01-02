@@ -6,8 +6,8 @@
  * \ingroup gpu
  */
 
-#include "BLI_string.hh"
-#include "BLI_time.hh"
+#include "BLI_string.h"
+#include "BLI_time.h"
 
 #include "GPU_state.hh"
 #include "gpu_backend.hh"

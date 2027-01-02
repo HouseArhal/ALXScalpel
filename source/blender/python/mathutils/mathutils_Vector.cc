@@ -12,16 +12,16 @@
 
 #include "mathutils.hh"
 
-#include "BLI_math_base_safe.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_utildefines.hh"
+#include "BLI_math_base_safe.h"
+#include "BLI_math_matrix.h"
+#include "BLI_math_rotation.h"
+#include "BLI_math_vector.h"
+#include "BLI_utildefines.h"
 
 #include "../generic/py_capi_utils.hh"
 
 #ifndef MATH_STANDALONE
-#  include "BLI_dynstr.hh"
+#  include "BLI_dynstr.h"
 #endif
 
 namespace blender {
@@ -3696,8 +3696,7 @@ PyObject *Vector_CreatePyObject_cb(PyObject *cb_user, int vec_num, uchar cb_type
   VectorObject *self = reinterpret_cast<VectorObject *>(
       Vector_CreatePyObject(nullptr, vec_num, nullptr));
   if (self) {
-    Py_INCREF(cb_user);
-    self->cb_user = cb_user;
+    self->cb_user = Py_NewRef(cb_user);
     self->cb_type = cb_type;
     self->cb_subtype = cb_subtype;
     BLI_assert(!PyObject_GC_IsTracked((PyObject *)self));

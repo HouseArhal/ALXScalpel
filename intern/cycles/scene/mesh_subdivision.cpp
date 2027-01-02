@@ -20,6 +20,13 @@ void Mesh::tessellate(SubdParams &params)
   /* reset the number of subdivision vertices, in case the Mesh was not cleared
    * between calls or data updates */
   num_subd_added_verts = 0;
+  const int num_faces = get_num_subd_faces();
+
+  /* If there are no faces there is nothing to subdivide, and the required
+   * subd position attribute may not exist. */
+  if (num_faces == 0) {
+    return;
+  }
 
 #ifdef WITH_OPENSUBDIV
   OsdMesh osd_mesh(*this);
@@ -40,7 +47,6 @@ void Mesh::tessellate(SubdParams &params)
   }
 
   /* count patches */
-  const int num_faces = get_num_subd_faces();
   int num_patches = 0;
   for (int f = 0; f < num_faces; f++) {
     SubdFace face = get_subd_face(f);
@@ -122,7 +128,7 @@ void Mesh::tessellate(SubdParams &params)
         /* N-gon split into N quads. */
         float3 center_vert = zero_float3();
 
-        const float inv_num_corners = 1.0f / float(face.num_corners);
+        const float inv_num_corners = 1.0f / static_cast<float>(face.num_corners);
         for (int corner = 0; corner < face.num_corners; corner++) {
           center_vert += verts[subd_face_corners[face.start_corner + corner]] * inv_num_corners;
         }

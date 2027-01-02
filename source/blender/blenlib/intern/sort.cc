@@ -8,7 +8,7 @@
 
 #include <cstdlib>
 
-#include "BLI_sort.hh"
+#include "BLI_sort.h"
 
 namespace blender {
 

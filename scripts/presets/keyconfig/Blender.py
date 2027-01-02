@@ -156,7 +156,7 @@ class Prefs(bpy.types.KeyConfigPreferences):
         description=(
             "Causes tab to open pie menu (swaps 'Tab' / 'Ctrl-Tab')"
         ),
-        default=False,
+        default=True,
         update=update_fn,
     )
     use_v3d_shade_ex_pie: BoolProperty(

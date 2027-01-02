@@ -14,7 +14,7 @@
 #include "CurveIterators.h"
 
 #include "BKE_global.hh"
-#include "BLI_utildefines.hh"
+#include "BLI_utildefines.h"
 
 namespace Freestyle {
 

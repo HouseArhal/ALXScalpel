@@ -10,15 +10,18 @@
 
 #include "BKE_nla.hh"
 
-#include "BKE_action.hh"
 #include "BLI_enum_flags.hh"
-#include "BLI_sys_types.hh"
+#include "BLI_map.hh"
+#include "BLI_span.hh"
+#include "BLI_sys_types.h"
+#include "BLI_vector.hh"
 
 #include "DNA_listBase.h"
 #include "DNA_screen_types.h"
 #include "DNA_space_types.h"
 
 #include <optional>
+#include <string>
 
 namespace blender {
 
@@ -55,10 +58,6 @@ namespace ui {
 struct Block;
 }
 
-namespace ed {
-class AnimTransformable;
-}
-
 struct PointerRNA;
 struct PropertyRNA;
 
@@ -66,9 +65,13 @@ struct MPathTarget;
 
 namespace animrig {
 class Action;
-class Slot;
 class Channelbag;
+class Slot;
 }  // namespace animrig
+
+namespace ed {
+class AnimTransformable;
+}  // namespace ed
 
 /* ************************************************ */
 /* ANIMATION CHANNEL FILTERING */
@@ -102,6 +105,8 @@ enum eAnimCont_Types {
   ANIMCONT_MASK = 9,
   /** "timeline" editor (#bDopeSheet). */
   ANIMCONT_TIMELINE = 10,
+  /** Cache file (#bDopeSheet). */
+  ANIMCONT_CACHEFILE = 11,
 };
 
 /**
@@ -1266,6 +1271,9 @@ void ED_anim_ale_fcurve_delete(bAnimContext &ac, bAnimListElem &ale);
 /* ************************************************ */
 
 enum eAnimvizCalcRange : uint8_t {
+  /** Update motion paths at the current frame only. */
+  ANIMVIZ_CALC_RANGE_CURRENT_FRAME,
+
   /** Try to limit updates to a close neighborhood of the current frame. */
   ANIMVIZ_CALC_RANGE_CHANGED,
 
@@ -1288,6 +1296,7 @@ Depsgraph *animviz_depsgraph_build(Main *bmain,
  * This can have big performance implications.
  */
 void animviz_calc_motionpaths(Depsgraph *depsgraph,
+                              Main *bmain,
                               Scene *scene,
                               MutableSpan<MPathTarget *> targets,
                               eAnimvizCalcRange range);
@@ -1316,8 +1325,12 @@ void animviz_free_motionpath_targets(Vector<MPathTarget *> &targets);
 
 /** \} */
 
+/* -------------------------------------------------------------------- */
+/** \name F-Curve Buffers & Rotation Conversion
+ * \{ */
+
 /**
- * A non owning storage buffer for FCurves where they are sorted by `FCurve.array_index`.
+ * A non-owning storage buffer for FCurves sorted by `FCurve.array_index`.
  */
 class SortedFCurveBuffer {
   Vector<FCurve *> fcurves_;
@@ -1326,49 +1339,22 @@ class SortedFCurveBuffer {
   void insert_fcurve(FCurve &fcurve);
   void clear();
   Span<FCurve *> fcurves() const;
-  /**
-   * Returns the first FCurve with the given array index from the buffer or a nullptr if that index
-   * does not exist.
-   */
   FCurve *get_fcurve_by_array_index(int array_index) const;
 };
 
 /* FCurves grouped by their RNA path. */
-using RNAFCurveMap = Map<StringRefNull, SortedFCurveBuffer>;
-/* For each Channelbag FCurves grouped by their RNA path. */
+using RNAFCurveMap = Map<std::string, SortedFCurveBuffer>;
+/* For each Channelbag, FCurves grouped by their RNA path. */
 using ChannelbagFCurveMap = Map<animrig::Channelbag *, RNAFCurveMap>;
 
-/**
- * Convert any keyframe data for the given transformable to the given rotation mode.
- * This will correctly react to an animated rotation mode.
- *
- * \returns true if any animation data was modified.
- */
 bool convert_rotation_keys(const ed::AnimTransformable &transformable,
                            ChannelbagFCurveMap &channelbag_fcurve_map,
                            eRotationModes to_mode);
-
-/**
- * Creates a map of RNA paths and the rotation FCurves associated with that rna path.
- * That means `rotation_euler` and `rotation_quaternion` will have different entries in the map.
- */
 ChannelbagFCurveMap build_rotation_fcurve_map(animrig::Action &action,
                                               animrig::slot_handle_t slot_handle);
-
-/**
- * Bake all existing rotation fcurves for the given `transformable`.
- */
 void bake_rotation_fcurves(const ChannelbagFCurveMap &channelbag_fcurve_map,
                            const ed::AnimTransformable &transformable);
 
-/**
- * A high level function that converts the given transformable and the animation on its rotation
- * channels into a different rotation mode. In contrast to the lower level functions like
- * `convert_rotation_keys`, this tags the dependency graph for updates and sends WM notifiers.
- */
-void convert_to_rotation_mode(bContext &C,
-                              ed::AnimTransformable &transformable,
-                              eRotationModes to_mode,
-                              bool bake);
+/** \} */
 
 }  // namespace blender

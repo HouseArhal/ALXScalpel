@@ -8,7 +8,7 @@
 
 #pragma once
 
-#include "BLI_math_vector_c.hh"
+#include "BLI_math_vector.h"
 
 #include <cstring>
 

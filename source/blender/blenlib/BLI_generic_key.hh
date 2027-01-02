@@ -11,7 +11,7 @@
 #include <cstdint>
 #include <memory>
 
-#include "BLI_assert.hh"
+#include "BLI_assert.h"
 
 namespace blender {
 

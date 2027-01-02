@@ -10,7 +10,7 @@
 
 #include "BKE_global.hh"
 
-#include "BLI_string.hh"
+#include "BLI_string.h"
 
 #include "gpu_context_private.hh"
 

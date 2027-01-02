@@ -11,9 +11,9 @@
 #include "DNA_scene_types.h"
 #include "DNA_sequence_types.h"
 
-#include "BLI_math_rotation_c.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utf8_symbols.hh"
+#include "BLI_math_rotation.h"
+#include "BLI_string.h"
+#include "BLI_string_utf8_symbols.h"
 
 #include "BLT_translation.hh"
 
@@ -153,11 +153,11 @@ const EnumPropertyItem rna_enum_pitch_quality_items[] = {
 #  include "DNA_node_types.h"
 #  include "DNA_vfont_types.h"
 
-#  include "BLI_iterator.hh"
-#  include "BLI_listbase.hh"
+#  include "BLI_iterator.h"
+#  include "BLI_listbase.h"
 #  include "BLI_path_utils.hh"
-#  include "BLI_string.hh"
-#  include "BLI_string_utf8.hh"
+#  include "BLI_string.h"
+#  include "BLI_string_utf8.h"
 #  include "BLI_string_utils.hh"
 
 #  include "BKE_anim_data.hh"
@@ -226,6 +226,7 @@ static void rna_Strip_invalidate_raw_update(Main * /*bmain*/, Scene * /*scene*/,
     Strip *strip = static_cast<Strip *>(ptr->data);
 
     seq::relations_invalidate_cache_raw(scene, strip);
+    seq::relations_tag_temporary_animation_frame(scene);
   }
 }
 
@@ -240,6 +241,7 @@ static void rna_Strip_invalidate_preprocessed_update(Main * /*bmain*/,
     Strip *strip = static_cast<Strip *>(ptr->data);
 
     seq::relations_invalidate_cache(scene, strip);
+    seq::relations_tag_temporary_animation_frame(scene);
   }
 }
 
@@ -455,19 +457,20 @@ static bool rna_SequenceEditor_strips_all_lookup_string(PointerRNA *ptr,
   return false;
 }
 
-static void rna_SequenceEditor_update_cache(Main * /*bmain*/, Scene *scene, PointerRNA * /*ptr*/)
+static void rna_SequenceEditor_update_cache(Main * /*bmain*/, Scene * /*scene*/, PointerRNA *ptr)
 {
+  Scene *scene = id_cast<Scene *>(ptr->owner_id);
   Editing *ed = scene->ed;
 
   seq::relations_free_imbuf(scene, &ed->seqbase, false);
-  seq::cache_cleanup(scene, seq::CacheCleanup::FinalAndIntra);
+  seq::cache_cleanup(scene, seq::CacheCleanup::SourceImage | seq::CacheCleanup::FinalAndIntra);
 }
 
 static void rna_SequenceEditor_cache_settings_changed(Main * /*bmain*/,
-                                                      Scene *scene,
-                                                      PointerRNA * /*ptr*/)
+                                                      Scene * /*scene*/,
+                                                      PointerRNA *ptr)
 {
-  seq::cache_settings_changed(scene);
+  seq::cache_settings_changed(id_cast<Scene *>(ptr->owner_id));
 }
 
 /* internal use */
@@ -516,13 +519,8 @@ static Strip *strip_by_key_find(Scene *scene, SeqRetimingKey *key)
 {
   Editing *ed = seq::editing_get(scene);
   VectorSet strips = seq::query_all_strips_recursive(&ed->seqbase);
-
   for (Strip *strip : strips) {
-    const int retiming_keys_count = seq::retiming_keys_count(strip);
-    SeqRetimingKey *first = strip->retiming_keys;
-    SeqRetimingKey *last = strip->retiming_keys + retiming_keys_count - 1;
-
-    if (key >= first && key <= last) {
+    if (seq::retiming_keys_get(strip).contains_ptr(key)) {
       return strip;
     }
   }
@@ -555,7 +553,7 @@ static int rna_Strip_retiming_key_frame_get(PointerRNA *ptr)
     return 0;
   }
 
-  return strip->content_start() + key->strip_frame_index;
+  return seq::retiming_key_frame_get(scene, strip, key);
 }
 
 static void rna_Strip_retiming_key_frame_set(PointerRNA *ptr, int value)
@@ -897,6 +895,7 @@ static void rna_StripTransform_update(Main * /*bmain*/, Scene * /*scene*/, Point
   Strip *strip = strip_get_by_transform(ed, static_cast<StripTransform *>(ptr->data));
 
   seq::relations_invalidate_cache(scene, strip);
+  seq::relations_tag_temporary_animation_frame(scene);
 }
 
 static bool crop_strip_cmp_fn(Strip *strip, void *arg_pt)
@@ -944,6 +943,7 @@ static void rna_StripCrop_update(Main * /*bmain*/, Scene * /*scene*/, PointerRNA
   Strip *strip = strip_get_by_crop(ed, static_cast<StripCrop *>(ptr->data));
 
   seq::relations_invalidate_cache(scene, strip);
+  seq::relations_tag_temporary_animation_frame(scene);
 }
 
 static void rna_Strip_text_font_set(PointerRNA *ptr,
@@ -1468,6 +1468,7 @@ static void rna_StripColorBalance_update(Main * /*bmain*/, Scene * /*scene*/, Po
   Strip *strip = strip_get_by_colorbalance(ed, static_cast<StripColorBalance *>(ptr->data), &smd);
 
   seq::relations_invalidate_cache(scene, strip);
+  seq::relations_tag_temporary_animation_frame(scene);
 }
 
 static void rna_SequenceEditor_overlay_lock_set(PointerRNA *ptr, bool value)
@@ -1711,6 +1712,7 @@ static void rna_StripModifier_update(Main *bmain, Scene * /*scene*/, PointerRNA 
   }
   else {
     seq::relations_invalidate_cache(scene, strip);
+    seq::relations_tag_temporary_animation_frame(scene);
   }
 }
 
@@ -1866,7 +1868,7 @@ static void rna_Strip_separate(ID *id, Strip *strip_meta, Main *bmain)
     seq::edit_move_strip_to_seqbase(scene, &strip_meta->seqbase, &strip, seqbase);
   }
 
-  seq::edit_flag_for_removal(scene, seqbase, strip_meta);
+  seq::edit_flag_for_removal(scene, strip_meta);
   seq::edit_remove_flagged_strips(scene, seqbase);
 
   /* Update depsgraph. */
@@ -1964,7 +1966,7 @@ static void rna_Strip_SoundEqualizer_Curve_clear(SoundEqualizerModifierData *sem
   WM_main_add_notifier(NC_SCENE | ND_SEQUENCER, NULL);
 }
 
-static bool rna_Compositor_node_group_poll(PointerRNA * /*ptr*/, PointerRNA value)
+static bool rna_CompositorModifier_node_group_poll(PointerRNA * /*ptr*/, PointerRNA value)
 {
   const bNodeTree *node_tree = value.data_as<bNodeTree>();
   if (node_tree->type != NTREE_COMPOSIT) {
@@ -1977,6 +1979,12 @@ static bool rna_Compositor_node_group_poll(PointerRNA * /*ptr*/, PointerRNA valu
     }
   }
   return true;
+}
+
+static bool rna_CompositorEffect_node_group_poll(PointerRNA * /*ptr*/, PointerRNA value)
+{
+  const bNodeTree *node_tree = value.data_as<bNodeTree>();
+  return node_tree->type == NTREE_COMPOSIT;
 }
 
 static void rna_CompositorEffect_node_group_update(Main *bmain, Scene *scene, PointerRNA *ptr)
@@ -2021,7 +2029,7 @@ static void rna_CompositorModifier_node_group_update(Main *bmain, Scene *scene, 
   seq::strip_lookup_invalidate(ed);
 
   auto *cmd = ptr->data_as<SequencerCompositorModifierData>();
-  seq::compositor_nodes_update_interface(*sequencer_scene, *cmd);
+  seq::compositor_nodes_update_interface(*bmain, *sequencer_scene, *cmd);
 }
 
 static StructRNA *rna_SequencerCompositorModifierProperties_refine(PointerRNA *ptr)
@@ -3796,7 +3804,7 @@ static void rna_def_compositor_effect(StructRNA *srna)
   PropertyRNA *prop = RNA_def_property(srna, "node_group", PROP_POINTER, PROP_NONE);
   RNA_def_property_ui_text(prop, "Node Group", "Node group that controls what this effect does");
   RNA_def_property_pointer_funcs(
-      prop, nullptr, nullptr, nullptr, "rna_Compositor_node_group_poll");
+      prop, nullptr, nullptr, nullptr, "rna_CompositorEffect_node_group_poll");
   RNA_def_property_flag(prop, PROP_EDITABLE);
   RNA_def_property_update(prop, NC_SCENE | ND_SEQUENCER, "rna_CompositorEffect_node_group_update");
 }
@@ -4546,7 +4554,7 @@ static void rna_def_compositor_modifier(BlenderRNA *brna)
   prop = RNA_def_property(srna, "node_group", PROP_POINTER, PROP_NONE);
   RNA_def_property_ui_text(prop, "Node Group", "Node group that controls what this modifier does");
   RNA_def_property_pointer_funcs(
-      prop, nullptr, nullptr, nullptr, "rna_Compositor_node_group_poll");
+      prop, nullptr, nullptr, nullptr, "rna_CompositorModifier_node_group_poll");
   RNA_def_property_flag(prop, PROP_EDITABLE);
   RNA_def_property_update(
       prop, NC_SCENE | ND_SEQUENCER, "rna_CompositorModifier_node_group_update");

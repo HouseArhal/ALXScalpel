@@ -11,7 +11,7 @@
 
 #include <Python.h>
 
-#include "BLI_dynstr.hh"
+#include "BLI_dynstr.h"
 
 #include "MEM_guardedalloc.h"
 

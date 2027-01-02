@@ -8,7 +8,7 @@
  * \ingroup sim
  */
 
-#include "BLI_compiler_compat.hh"
+#include "BLI_compiler_compat.h"
 
 #include <cstdio>
 

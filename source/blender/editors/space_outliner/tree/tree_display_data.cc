@@ -6,7 +6,7 @@
  * \ingroup spoutliner
  */
 
-#include "BLI_mempool.hh"
+#include "BLI_mempool.h"
 
 #include "DNA_space_types.h"
 

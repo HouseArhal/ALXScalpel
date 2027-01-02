@@ -11,14 +11,14 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_listbase.hh"
+#include "BLI_listbase.h"
 #include "BLI_math_base.hh"
-#include "BLI_rect.hh"
-#include "BLI_string_utf8.hh"
+#include "BLI_rect.h"
+#include "BLI_string_utf8.h"
 #include "BLI_string_utils.hh"
-#include "BLI_time.hh"
-#include "BLI_timecode.hh"
-#include "BLI_utildefines.hh"
+#include "BLI_time.h"
+#include "BLI_timecode.h"
+#include "BLI_utildefines.h"
 
 #include "BLT_translation.hh"
 
@@ -498,7 +498,9 @@ static void image_renderinfo_cb(void *rjv, RenderStats *rs)
 
   RE_ReleaseResult(rj->re);
 
-  BKE_callback_exec_string(G_MAIN, rs->infostr, BKE_CB_EVT_RENDER_STATS);
+  if (rs->infostr != nullptr) {
+    BKE_callback_exec_string(G_MAIN, rs->infostr, BKE_CB_EVT_RENDER_STATS);
+  }
 
   /* make jobs timer to send notifier */
   *(rj->do_update) = true;

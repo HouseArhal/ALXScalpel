@@ -10,7 +10,7 @@
 
 #include "DNA_scene_types.h"
 
-#include "BLI_listbase.hh"
+#include "BLI_listbase.h"
 
 namespace blender::deg {
 

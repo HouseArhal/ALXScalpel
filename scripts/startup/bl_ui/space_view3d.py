@@ -3,6 +3,20 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 
 import bpy
+from bpy.app.translations import contexts as i18n_contexts, pgettext_iface as iface_, pgettext_rpt as rpt_
+from bpy.types import Header, Menu, Panel, SurfaceCurve
+
+from bl_operators.mode.object_mode import (
+    ALX_OT_ObjectMode_SetToEditGeneric,
+    ALX_OT_ObjectMode_SetToEditMesh,
+    ALX_OT_ObjectMode_SetToObject,
+    ALX_OT_ObjectMode_SetToPaintTexture,
+    ALX_OT_ObjectMode_SetToPaintWeight,
+    ALX_OT_ObjectMode_SetToPose,
+    ALX_OT_ObjectMode_SetToSculpt,
+    TD_ObjectTypes,
+)
+from bl_ui.definitions import ICONS
 from bl_ui.properties_grease_pencil_common import (
     AnnotationDataPanel,
     AnnotationOnionSkin,
@@ -18,8 +32,6 @@ from bl_ui.properties_paint_common import (
 from bl_ui.space_toolsystem_common import (
     ToolActivePanelHelper,
 )
-from bpy.app.translations import contexts as i18n_contexts, pgettext_iface as iface_, pgettext_rpt as rpt_
-from bpy.types import Header, Menu, Panel, SurfaceCurve
 
 
 def _toggle_xray_operator(layout, context, text=None):
@@ -770,12 +782,12 @@ class VIEW3D_HT_header(Header):
         if (
             object_mode
             in {
-            'EDIT',
-            'PARTICLE_EDIT',
-            'SCULPT_GREASE_PENCIL',
-            'EDIT_GPENCIL',
-            'OBJECT',
-        }
+                'EDIT',
+                'PARTICLE_EDIT',
+                'SCULPT_GREASE_PENCIL',
+                'EDIT_GPENCIL',
+                'OBJECT',
+            }
             and context.mode != 'EDIT_ARMATURE'
         ):
             row = layout.row(align=True)
@@ -836,12 +848,15 @@ class VIEW3D_HT_header(Header):
             act_mode_i18n_context = bpy.types.Object.bl_rna.properties["mode"].translation_context
 
             sub = row.row(align=True)
-            sub.operator_menu_enum(
+            box = sub.box().row(align=True)
+            box.label(icon=ICONS.KEY_TAB_FILLED)
+            box.operator_menu_enum(
                 "object.mode_set",
                 "mode",
                 text=iface_(act_mode_item.name, act_mode_i18n_context),
                 icon=act_mode_item.icon,
             )
+
             del act_mode_item
 
             layout.template_header_3D_mode()
@@ -1378,7 +1393,7 @@ class VIEW3D_MT_mirror(Menu):
     bl_label = "Mirror"
     bl_translation_context = i18n_contexts.operator_default
 
-    def draw(self, _context):
+    def draw(self, context):
         if (layout := self.layout) is not None:
 
             layout.operator("transform.mirror", text="Interactive Mirror")
@@ -1522,7 +1537,7 @@ class VIEW3D_MT_view(Menu):
 class VIEW3D_MT_view_local(Menu):
     bl_label = "Local View"
 
-    def draw(self, _context):
+    def draw(self, context):
         if (layout := self.layout) is not None:
             layout.operator("view3d.localview", text="Toggle Local View")
             layout.operator("view3d.localview_remove_from")
@@ -1531,7 +1546,7 @@ class VIEW3D_MT_view_local(Menu):
 class VIEW3D_MT_view_cameras(Menu):
     bl_label = "Cameras"
 
-    def draw(self, _context):
+    def draw(self, context):
         if (layout := self.layout) is not None:
             layout.operator("view3d.object_as_camera")
             layout.operator("view3d.view_camera", text="Active Camera")
@@ -1541,7 +1556,7 @@ class VIEW3D_MT_view_cameras(Menu):
 class VIEW3D_MT_view_viewpoint(Menu):
     bl_label = "Viewpoint"
 
-    def draw(self, _context):
+    def draw(self, context):
         if (layout := self.layout) is not None:
             layout.operator("view3d.view_camera", text="Camera", text_ctxt=i18n_contexts.editor_view3d)
 
@@ -1564,7 +1579,7 @@ class VIEW3D_MT_view_viewpoint(Menu):
 class VIEW3D_MT_view_navigation(Menu):
     bl_label = "Navigation"
 
-    def draw(self, _context):
+    def draw(self, context):
         from math import pi
 
         if (layout := self.layout) is not None:
@@ -1599,7 +1614,7 @@ class VIEW3D_MT_view_navigation(Menu):
 class VIEW3D_MT_view_align(Menu):
     bl_label = "Align View"
 
-    def draw(self, _context):
+    def draw(self, context):
         if (layout := self.layout) is not None:
             layout.menu("VIEW3D_MT_view_align_selected")
 
@@ -1622,7 +1637,7 @@ class VIEW3D_MT_view_align(Menu):
 class VIEW3D_MT_view_align_selected(Menu):
     bl_label = "Align View to Active"
 
-    def draw(self, _context):
+    def draw(self, context):
         if (layout := self.layout) is not None:
             props = layout.operator("view3d.view_axis", text="Top", text_ctxt=i18n_contexts.editor_view3d)
             props.align_active = True
@@ -1656,7 +1671,7 @@ class VIEW3D_MT_view_align_selected(Menu):
 class VIEW3D_MT_view_regions(Menu):
     bl_label = "View Regions"
 
-    def draw(self, _context):
+    def draw(self, context):
         if (layout := self.layout) is not None:
             layout.operator("view3d.clip_border", text="Clipping Region...")
             layout.operator("view3d.render_border", text="Render Region...")
@@ -1672,7 +1687,7 @@ class VIEW3D_MT_view_regions(Menu):
 class VIEW3D_MT_select_object_more_less(Menu):
     bl_label = "Select More/Less"
 
-    def draw(self, _context):
+    def draw(self, context):
         if (layout := self.layout) is not None:
             layout.operator("object.select_more", text="More")
             layout.operator("object.select_less", text="Less")
@@ -1701,7 +1716,7 @@ class VIEW3D_MT_select_object_more_less(Menu):
 class VIEW3D_MT_select_object(Menu):
     bl_label = "Select"
 
-    def draw(self, _context):
+    def draw(self, context):
         if (layout := self.layout) is not None:
             layout.operator("object.select_all", text="All").action = 'SELECT'
             layout.operator("object.select_all", text="None").action = 'DESELECT'
@@ -1734,7 +1749,7 @@ class VIEW3D_MT_select_object(Menu):
 class VIEW3D_MT_select_pose_more_less(Menu):
     bl_label = "Select More/Less"
 
-    def draw(self, _context):
+    def draw(self, context):
         if (layout := self.layout) is not None:
             props = layout.operator("pose.select_hierarchy", text="Parent", text_ctxt=i18n_contexts.default)
             props.extend = False
@@ -1758,7 +1773,7 @@ class VIEW3D_MT_select_pose_more_less(Menu):
 class VIEW3D_MT_select_pose(Menu):
     bl_label = "Select"
 
-    def draw(self, _context):
+    def draw(self, context):
         if (layout := self.layout) is not None:
             layout.operator("pose.select_all", text="All").action = 'SELECT'
             layout.operator("pose.select_all", text="None").action = 'DESELECT'
@@ -5979,361 +5994,12 @@ class VIEW3D_MT_edit_pointcloud(Menu):
             layout.template_node_operator_asset_menu_items(catalog_path=self.bl_label)
 
 
-# region TODO Operators, move them to their own file
-
-from typing import Final
-
-TD_object_types: Final[set[str]] = {
-    "MESH",
-    "CURVE",
-    "SURFACE",
-    "META",
-    "FONT",
-    "CURVES",
-    "POINTCLOUD",
-    "VOLUME",
-    "GPENCIL",
-    "GREASEPENCIL",
-    "ARMATURE",
-    "LATTICE",
-    "EMPTY",
-    "LIGHT",
-    "LIGHT_PROBE",
-    "CAMERA",
-    "SPEAKER",
-}
-
-
-# TODO add persistent "previous_selection" to restore to when going back into object mode
-class ALX_OT_ObjectMode_SetToObject(bpy.types.Operator):
-    bl_label = ""
-    bl_idname = "alx.operator_set_to_object_mode"
-    bl_options = {"REGISTER"}
-
-    def execute(self, context):
-        bpy.ops.object.mode_set(mode="OBJECT")
-        return {"FINISHED"}
-
-
-class ALX_OT_ObjectMode_SetToPose(bpy.types.Operator):
-    bl_label = ""
-    bl_idname = "alx.operator_set_to_pose_mode"
-    bl_options = {"REGISTER"}
-
-    def execute(self, context):
-        if context.mode != "OBJECT":
-            bpy.ops.object.mode_set(mode="OBJECT")
-
-        if len(context.selected_objects) > 0:
-
-            armatures = [
-                _armature
-                for selected_object in context.selected_objects
-                if selected_object is not None
-                   and (
-                       _armature := (
-                           selected_object if selected_object.type == "ARMATURE" else selected_object.find_armature()
-                       )
-                   )
-                   is not None
-            ]
-
-            if len(armatures) <= 0:
-                return {"CANCELLED"}
-
-            for armature in armatures:
-                armature.hide_set(False, view_layer=context.view_layer)
-                armature.hide_viewport = False
-
-                armature.select_set(True, view_layer=context.view_layer)
-            context.view_layer.objects.active = armatures[0]
-
-            bpy.ops.object.mode_set(mode="POSE")
-
-        return {"FINISHED"}
-
-
-class ALX_OT_ObjectMode_SetToPaintWeight(bpy.types.Operator):
-    bl_label = ""
-    bl_idname = "alx.operator_set_to_paint_weight_mode"
-    bl_options = {"REGISTER"}
-
-    def execute(self, context):
-        if context.mode != "OBJECT":
-            bpy.ops.object.mode_set(mode="OBJECT")
-
-        if len(context.selected_objects) > 0:
-            mesh = None
-            armature = None
-
-            if context.active_object.type == "MESH":
-
-                mesh = context.active_object
-                armature = context.active_object.find_armature()
-                if armature is not None:
-                    armature.hide_set(False, view_layer=context.view_layer)
-                    armature.hide_viewport = False
-
-                    armature.select_set(True, view_layer=context.view_layer)
-
-            else:
-                if context.active_object.type == "ARMATURE":
-                    for selected_object in context.selected_objects:
-                        if selected_object.type == "MESH":
-                            mesh = selected_object
-                            armature = selected_object.find_armature()
-
-                            if (armature is not None) and (armature is context.active_object):
-                                armature.select_set(True, view_layer=context.view_layer)
-                                context.view_layer.objects.active = selected_object
-                                break
-
-            if (armature is not None) or (mesh is not None):
-                bpy.ops.object.mode_set(mode="WEIGHT_PAINT")
-
-        return {"FINISHED"}
-
-
-class ALX_OT_ObjectMode_SetToEditMesh(bpy.types.Operator):
-    bl_label = ""
-    bl_idname = "alx.operator_set_to_edit_mesh_mode"
-    bl_options = {"REGISTER"}
-
-    target_selection_mode: bpy.props.StringProperty(name="", default="", options={"HIDDEN"})  # type: ignore
-
-    def execute(self, context):
-        if context.mode != "OBJECT":
-            bpy.ops.object.mode_set(mode="OBJECT")
-
-        if len(context.selected_objects) > 0 and self.target_selection_mode in ["VERT", "EDGE", "FACE"]:
-            b_mesh_in_selection = False
-            for selected_object in context.selected_objects:
-                if selected_object.type == "MESH":
-                    b_mesh_in_selection = True
-                else:
-                    selected_object.select_set(False, view_layer=context.view_layer)
-
-            else:
-                if context.active_object is not None and context.active_object.type != "MESH":
-                    if b_mesh_in_selection:
-                        context.view_layer.objects.active = context.selected_objects[0]
-
-            if context.active_object is not None and context.active_object.type == "MESH":
-                bpy.ops.object.mode_set_with_submode(mode="EDIT", mesh_select_mode={self.target_selection_mode})
-        return {"FINISHED"}
-
-
-class ALX_OT_ObjectMode_SetToEditGeneric(bpy.types.Operator):
-    bl_label = ""
-    bl_idname = "alx.operator_set_to_edit_generic_mode"
-    bl_options = {"REGISTER"}
-
-    target_object_type: bpy.props.StringProperty(
-        name="target object type", default="", options={"HIDDEN"}
-    )  # type: ignore
-    target_selection_mode: bpy.props.StringProperty(name="", default="", options={"HIDDEN"})  # type: ignore
-
-    def execute(self, context):
-        if context.mode != "OBJECT":
-            bpy.ops.object.mode_set(mode="OBJECT")
-
-        if self.target_object_type in TD_object_types:
-            match self.target_object_type:
-
-                case "ARMATURE":
-
-                    if self.target_selection_mode == "":
-                        armature_selection_override = list(
-                            filter(
-                                lambda object: object is not None,
-                                [
-                                    (
-                                        selected_object
-                                        if (selected_object.type == "ARMATURE")
-                                        else selected_object.find_armature()
-                                    )
-                                    for selected_object in context.selected_objects
-                                    if (selected_object is not None) and (selected_object.type in ["ARMATURE", "MESH"])
-                                ],
-                            )
-                        )
-
-                        for armature in armature_selection_override:
-                            armature.hide_set(False, view_layer=context.view_layer)
-                            armature.hide_viewport = False
-                            armature.select_set(True)
-
-                            if context.active_object.type != "ARMATURE":
-                                context.view_layer.objects.active = armature
-
-                        if (len(context.selected_objects) > 0) and (context.active_object.type == "ARMATURE"):
-                            bpy.ops.object.mode_set(mode="EDIT")
-                        return {"FINISHED"}
-
-                case "CURVE":
-                    # region
-                    if self.target_selection_mode == "":
-                        for selected_object in context.selected_objects:
-                            context.view_layer.objects.active = selected_object
-
-                            if context.active_object.type == "CURVE":
-                                break
-
-                        if (len(context.selected_objects) > 0) and (context.active_object.type == "CURVE"):
-                            bpy.ops.object.mode_set(mode="EDIT")
-
-                    return {"FINISHED"}
-                    # endregion
-
-                case "SURFACE":
-                    # region
-                    if self.target_selection_mode == "":
-                        for selected_object in context.selected_objects:
-                            context.view_layer.objects.active = selected_object
-
-                            if context.active_object.type == "SURFACE":
-                                break
-
-                        if (len(context.selected_objects) > 0) and (context.active_object.type == "SURFACE"):
-                            bpy.ops.object.mode_set(mode="EDIT")
-
-                    return {"FINISHED"}
-                    # endregion
-
-                case "META":
-                    # region
-                    if self.target_selection_mode == "":
-                        for selected_object in context.selected_objects:
-                            context.view_layer.objects.active = selected_object
-
-                            if context.active_object.type == "META":
-                                break
-
-                        if (len(context.selected_objects) > 0) and (context.active_object.type == "META"):
-                            bpy.ops.object.mode_set(mode="EDIT")
-
-                    return {"FINISHED"}
-                    # endregion
-
-                case "FONT":
-                    # region
-                    if self.target_selection_mode == "":
-                        for selected_object in context.selected_objects:
-                            context.view_layer.objects.active = selected_object
-
-                            if context.active_object.type == "FONT":
-                                break
-
-                        if (len(context.selected_objects) > 0) and (context.active_object.type == "FONT"):
-                            bpy.ops.object.mode_set(mode="EDIT")
-
-                    return {"FINISHED"}
-                    # endregion
-
-                case "LATTICE":
-                    # region
-                    if self.target_selection_mode == "":
-                        for selected_object in context.selected_objects:
-                            context.view_layer.objects.active = selected_object
-
-                            if context.active_object.type == "LATTICE":
-                                break
-
-                        if (len(context.selected_objects) > 0) and (context.active_object.type == "LATTICE"):
-                            bpy.ops.object.mode_set(mode="EDIT")
-
-                    return {"FINISHED"}
-                    # endregion
-
-                case "GPENCIL":
-                    # region
-                    if bpy.app.version[0] == 4 and bpy.app.version[1] <= 2:
-                        if self.target_selection_mode in ["POINT", "STROKE", "SEGMENT"]:
-                            for selected_object in context.selected_objects:
-                                context.view_layer.objects.active = selected_object
-
-                                if context.active_object.type == "GPENCIL":
-                                    break
-
-                            if (len(context.selected_objects) > 0) and (context.active_object.type == "GPENCIL"):
-                                bpy.ops.object.mode_set(mode="EDIT_GPENCIL")
-                                context.scene.tool_settings.gpencil_selectmode_edit = self.target_selection_mode
-
-                    if bpy.app.version[0] >= 4 and bpy.app.version[1] >= 3:
-                        if self.target_selection_mode in ["POINT", "STROKE", "SEGMENT"]:
-                            for selected_object in context.selected_objects:
-                                context.view_layer.objects.active = selected_object
-
-                                if context.active_object.type == "GREASEPENCIL":
-                                    break
-
-                            if (len(context.selected_objects) > 0) and (context.active_object.type == "GREASEPENCIL"):
-                                bpy.ops.object.mode_set(mode="EDIT")
-                                context.scene.tool_settings.gpencil_selectmode_edit = self.target_selection_mode
-
-                    return {"FINISHED"}
-                    # endregion
-
-        return {"FINISHED"}
-
-
-class ALX_OT_ObjectMode_SetToSculpt(bpy.types.Operator):
-    bl_label = ""
-    bl_idname = "alx.operator_set_to_sculpt_mode"
-    bl_options = {"REGISTER"}
-
-    def execute(self, context):
-        if context.mode != "OBJECT":
-            bpy.ops.object.mode_set(mode="OBJECT")
-
-        if len(context.selected_objects) > 0:
-            sculpt_selection_override = [
-                selected_object for selected_object in context.selected_objects if (selected_object.type == "MESH")
-            ]
-
-            if len(sculpt_selection_override) == 0:
-                return {"CANCELLED"}
-
-            context.view_layer.objects.active = sculpt_selection_override[0]
-            bpy.ops.object.mode_set(mode="SCULPT")
-
-        return {"FINISHED"}
-
-
-class ALX_OT_ObjectMode_SetToPaintTexture(bpy.types.Operator):
-    bl_label = ""
-    bl_idname = "alx.operator_set_to_paint"
-    bl_options = {"REGISTER"}
-
-    target_paint_mode: bpy.props.StringProperty(default="VERTEX_PAINT", options={"HIDDEN"})
-
-    @classmethod
-    def poll(self, context):
-        return True
-
-    def execute(self, context):
-        if context.mode != "OBJECT":
-            bpy.ops.object.mode_set(mode="OBJECT")
-
-        if (mesh := context.active_object) is not None and mesh.type == "MESH":
-            match self.target_paint_mode:
-                case "VERTEX_PAINT":
-                    bpy.ops.object.mode_set(mode="VERTEX_PAINT")
-                case "TEXTURE_PAINT":
-                    bpy.ops.object.mode_set(mode="TEXTURE_PAINT")
-
-        return {"FINISHED"}
-
-
-# endregion
-
-
 class VIEW3D_MT_object_mode_pie(Menu):
     bl_label = "Mode"
 
     def draw(self, context):
         if (layout := self.layout) is not None:
-            menu_pie = self.layout.menu_pie()
+            menu_pie = layout.menu_pie()
 
             # OBJECT
             menu_pie.operator(ALX_OT_ObjectMode_SetToObject.bl_idname, text="OBJECT", icon="OBJECT_DATAMODE")
@@ -6377,37 +6043,67 @@ class VIEW3D_MT_object_mode_pie(Menu):
                 selection_bulk_edit_box.scale_x = 1.15
                 selection_bulk_edit_box.scale_y = 1.15
 
-                sbe_armature = selection_bulk_edit_box.operator(
+                # Armature
+                sbe_armature_row = selection_bulk_edit_box.row()
+                sbe_armature_row.enabled = (
+                    active_object := context.active_object
+                ) is not None and active_object.type == "ARMATURE"
+                sbe_armature = sbe_armature_row.operator(
                     ALX_OT_ObjectMode_SetToEditGeneric.bl_idname, text="", icon="ARMATURE_DATA"
                 )
                 sbe_armature.target_object_type = "ARMATURE"
                 sbe_armature.target_selection_mode = ""
 
-                sbe_curve = selection_bulk_edit_box.operator(
+                # Curve
+                sbe_curve_row = selection_bulk_edit_box.row()
+                sbe_curve_row.enabled = (
+                    active_object := context.active_object
+                ) is not None and active_object.type == "CURVE"
+                sbe_curve = sbe_curve_row.operator(
                     ALX_OT_ObjectMode_SetToEditGeneric.bl_idname, text="", icon="CURVE_DATA"
                 )
                 sbe_curve.target_object_type = "CURVE"
-                sbe_armature.target_selection_mode = ""
+                sbe_curve.target_selection_mode = ""
 
-                sbe_surface = selection_bulk_edit_box.operator(
+                # Surface
+                sbe_surface_row = selection_bulk_edit_box.row()
+                sbe_surface_row.enabled = (
+                    active_object := context.active_object
+                ) is not None and active_object.type == "SURFACE"
+                sbe_surface = sbe_surface_row.operator(
                     ALX_OT_ObjectMode_SetToEditGeneric.bl_idname, text="", icon="SURFACE_DATA"
                 )
                 sbe_surface.target_object_type = "SURFACE"
                 sbe_surface.target_selection_mode = ""
 
-                sbe_meta = selection_bulk_edit_box.operator(
+                # Meta
+                sbe_meta_row = selection_bulk_edit_box.row()
+                sbe_meta_row.enabled = (
+                    active_object := context.active_object
+                ) is not None and active_object.type == "META"
+                sbe_meta = sbe_meta_row.operator(
                     ALX_OT_ObjectMode_SetToEditGeneric.bl_idname, text="", icon="META_DATA"
                 )
                 sbe_meta.target_object_type = "META"
                 sbe_meta.target_selection_mode = ""
 
-                sbe_text = selection_bulk_edit_box.operator(
+                # Font
+                sbe_font_row = selection_bulk_edit_box.row()
+                sbe_font_row.enabled = (
+                    active_object := context.active_object
+                ) is not None and active_object.type == "FONT"
+                sbe_font = sbe_font_row.operator(
                     ALX_OT_ObjectMode_SetToEditGeneric.bl_idname, text="", icon="FILE_FONT"
                 )
-                sbe_text.target_object_type = "FONT"
-                sbe_text.target_selection_mode = ""
+                sbe_font.target_object_type = "FONT"
+                sbe_font.target_selection_mode = ""
 
-                sbe_lattice = selection_bulk_edit_box.operator(
+                # Lattice
+                sbe_lattice_row = selection_bulk_edit_box.row()
+                sbe_lattice_row.enabled = (
+                    active_object := context.active_object
+                ) is not None and active_object.type == "LATTICE"
+                sbe_lattice = sbe_lattice_row.operator(
                     ALX_OT_ObjectMode_SetToEditGeneric.bl_idname, text="", icon="LATTICE_DATA"
                 )
                 sbe_lattice.target_object_type = "LATTICE"
@@ -6420,19 +6116,31 @@ class VIEW3D_MT_object_mode_pie(Menu):
                 selection_bulk_edit_box.separator()
                 selection_bulk_edit_box.separator()
 
-                sbe_gpencil_point = selection_bulk_edit_box.operator(
+                sbe_gpencil_point_row = selection_bulk_edit_box.row()
+                sbe_gpencil_point_row.enabled = (
+                    active_object := context.active_object
+                ) is not None and active_object.type == TD_ObjectTypes.GPENCIL
+                sbe_gpencil_point = sbe_gpencil_point_row.operator(
                     ALX_OT_ObjectMode_SetToEditGeneric.bl_idname, text="", icon="GP_SELECT_POINTS"
                 )
                 sbe_gpencil_point.target_object_type = "GPENCIL"
                 sbe_gpencil_point.target_selection_mode = "POINT"
 
-                sbe_gpencil_stroke = selection_bulk_edit_box.operator(
+                sbe_gpencil_stroke_row = selection_bulk_edit_box.row()
+                sbe_gpencil_stroke_row.enabled = (
+                    active_object := context.active_object
+                ) is not None and active_object.type == TD_ObjectTypes.GPENCIL
+                sbe_gpencil_stroke = sbe_gpencil_stroke_row.operator(
                     ALX_OT_ObjectMode_SetToEditGeneric.bl_idname, text="", icon="GP_SELECT_STROKES"
                 )
                 sbe_gpencil_stroke.target_object_type = "GPENCIL"
                 sbe_gpencil_stroke.target_selection_mode = "STROKE"
 
-                sbe_gpencil_segment = selection_bulk_edit_box.operator(
+                sbe_gpencil_segment_row = selection_bulk_edit_box.row()
+                sbe_gpencil_segment_row.enabled = (
+                    active_object := context.active_object
+                ) is not None and active_object.type == TD_ObjectTypes.GPENCIL
+                sbe_gpencil_segment = sbe_gpencil_segment_row.operator(
                     ALX_OT_ObjectMode_SetToEditGeneric.bl_idname, text="", icon="GP_SELECT_BETWEEN_STROKES"
                 )
                 sbe_gpencil_segment.target_object_type = "GPENCIL"

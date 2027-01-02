@@ -9,7 +9,7 @@
 
 #pragma once
 
-#include "BLI_compiler_attrs.hh"
+#include "BLI_compiler_attrs.h"
 
 /* called by meshtools */
 

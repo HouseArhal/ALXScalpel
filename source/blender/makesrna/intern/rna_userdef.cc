@@ -13,11 +13,11 @@
 #include "DNA_sequence_types.h"
 #include "DNA_userdef_types.h"
 
-#include "BLI_math_base_c.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_string_utf8_symbols.hh"
+#include "BLI_math_base.h"
+#include "BLI_math_rotation.h"
+#include "BLI_string_utf8_symbols.h"
 #ifdef WIN32
-#  include "BLI_winstuff.hh"
+#  include "BLI_winstuff.h"
 #endif
 
 #include "BLT_date_string.hh"
@@ -236,11 +236,11 @@ static const EnumPropertyItem rna_enum_preferences_extension_repo_source_type_it
 
 #  include "AS_remote_library.hh"
 
-#  include "BLI_listbase.hh"
-#  include "BLI_math_vector_c.hh"
+#  include "BLI_listbase.h"
+#  include "BLI_math_vector.h"
 #  include "BLI_memory_cache.hh"
-#  include "BLI_string.hh"
-#  include "BLI_string_utf8.hh"
+#  include "BLI_string.h"
+#  include "BLI_string_utf8.h"
 #  include "BLI_string_utils.hh"
 
 #  include "DNA_object_types.h"
@@ -604,11 +604,14 @@ static void rna_userdef_script_autoexec_update(Main * /*bmain*/,
                                                PointerRNA *ptr)
 {
   UserDef *userdef = static_cast<UserDef *>(ptr->data);
-  if (userdef->flag & USER_SCRIPT_AUTOEXEC_DISABLE) {
-    G.f &= ~G_FLAG_SCRIPT_AUTOEXEC;
-  }
-  else {
-    G.f |= G_FLAG_SCRIPT_AUTOEXEC;
+  /* The command line takes precedence over the preference. */
+  if (!G.autoexec_override.has_value()) {
+    if (userdef->flag & USER_SCRIPT_AUTOEXEC_DISABLE) {
+      G.f &= ~G_FLAG_SCRIPT_AUTOEXEC;
+    }
+    else {
+      G.f |= G_FLAG_SCRIPT_AUTOEXEC;
+    }
   }
 
   USERDEF_TAG_DIRTY;

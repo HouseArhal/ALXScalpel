@@ -216,6 +216,10 @@ ccl_device_inline TransparentShadowEvalResult integrate_transparent_shadow(
           return TRANSPARENT_SHADOW_EVAL_CACHE_MISS;
         }
 
+        if (is_zero(throughput)) {
+          return TRANSPARENT_SHADOW_EVAL_OPAQUE;
+        }
+
         INTEGRATOR_STATE_WRITE(state, shadow_path, throughput) = throughput;
       }
 #  endif

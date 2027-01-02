@@ -4,7 +4,7 @@
 
 #include "description.hh"
 
-#include "BLI_utildefines.hh"
+#include "BLI_utildefines.h"
 
 namespace blender::ocio {
 

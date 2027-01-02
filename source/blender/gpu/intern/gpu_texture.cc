@@ -6,7 +6,7 @@
  * \ingroup gpu
  */
 
-#include "BLI_string.hh"
+#include "BLI_string.h"
 
 #include "DNA_userdef_types.h"
 

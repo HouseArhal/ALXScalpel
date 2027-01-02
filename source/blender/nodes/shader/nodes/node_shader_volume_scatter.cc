@@ -4,7 +4,7 @@
 
 #include "node_shader_util.hh"
 
-#include "BLI_string.hh"
+#include "BLI_string.h"
 
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"

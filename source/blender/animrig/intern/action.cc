@@ -11,13 +11,13 @@
 #include "DNA_array_utils.hh"
 #include "DNA_scene_types.h"
 
-#include "BLI_listbase.hh"
+#include "BLI_listbase.h"
 #include "BLI_map.hh"
-#include "BLI_math_base_c.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utf8.hh"
+#include "BLI_math_base.h"
+#include "BLI_string.h"
+#include "BLI_string_utf8.h"
 #include "BLI_string_utils.hh"
-#include "BLI_utildefines.hh"
+#include "BLI_utildefines.h"
 
 #include "BKE_action.hh"
 #include "BKE_anim_data.hh"
@@ -1080,22 +1080,62 @@ Vector<ID *> Slot::runtime_users()
   return this->runtime->users;
 }
 
+Vector<ID *> Slot::runtime_owners()
+{
+  BLI_assert_msg(this->runtime, "Slot::runtime should always be allocated");
+  return this->runtime->owners;
+}
+
 void Slot::users_add(ID &animated_id)
 {
   BLI_assert(this->runtime);
-  this->runtime->users.append_non_duplicates(&animated_id);
+  BLI_assert(this->runtime->users.size() == this->runtime->owners.size());
+
+  if (this->runtime->users.contains(&animated_id)) {
+    /* Already tracked, so don't bother adding again. */
+    return;
+  }
+  this->runtime->users.append(&animated_id);
+
+  ID *owner_id = (animated_id.flag & ID_FLAG_EMBEDDED_DATA) ? BKE_id_owner_get(&animated_id) :
+                                                              &animated_id;
+  BLI_assert(owner_id);
+  this->runtime->owners.append(owner_id);
+  BLI_assert(this->runtime->users.size() == this->runtime->owners.size());
 }
 
 void Slot::users_remove(ID &animated_id)
 {
   BLI_assert(this->runtime);
   Vector<ID *> &users = this->runtime->users;
+  Vector<ID *> &owners = this->runtime->owners;
+  BLI_assert(users.size() == owners.size());
 
   /* Even though users_add() ensures that there are no duplicates, there's still things like
    * pointer swapping etc. that can happen via the foreach-id looping code. That means that the
    * entries in the user map are not 100% under control of the user_add() and user_remove()
    * function, and thus we cannot assume that there are no duplicates. */
-  users.remove_if([&](const ID *user) { return user == &animated_id; });
+
+  while (true) {
+    const int index = users.first_index_of_try(&animated_id);
+    if (index < 0) {
+      break;
+    }
+    users.remove_and_reorder(index);
+    owners.remove_and_reorder(index);
+  }
+
+  /* When an owner ID is removed, its embedded IDs should also be removed. */
+  while (true) {
+    const int index = owners.first_index_of_try(&animated_id);
+    if (index < 0) {
+      break;
+    }
+    users.remove_and_reorder(index);
+    owners.remove_and_reorder(index);
+  }
+
+  BLI_assert(users.size() == owners.size());
 }
 
 void Slot::users_invalidate(Main &bmain)
@@ -2503,36 +2543,6 @@ const animrig::Channelbag *channelbag_for_action_slot(const Action &action,
   }
 
   return nullptr;
-}
-
-Vector<Channelbag *> channelbags_for_action_slot(Action &action, const slot_handle_t slot_handle)
-{
-  if (slot_handle == Slot::unassigned) {
-    return {};
-  }
-
-  /* To avoid adding the same channelbag multiple times which can happen with strip instances. */
-  Set<Channelbag *> visited_channelbags;
-  Vector<Channelbag *> channelbags;
-  for (animrig::Layer *layer : action.layers()) {
-    for (animrig::Strip *strip : layer->strips()) {
-      switch (strip->type()) {
-        case animrig::Strip::Type::Keyframe: {
-          animrig::StripKeyframeData &strip_data = strip->data<animrig::StripKeyframeData>(action);
-          animrig::Channelbag *bag = strip_data.channelbag_for_slot(slot_handle);
-          if (!bag) {
-            continue;
-          }
-          if (!visited_channelbags.add(bag)) {
-            continue;
-          }
-          channelbags.append(bag);
-        }
-      }
-    }
-  }
-
-  return channelbags;
 }
 
 animrig::Channelbag *channelbag_for_action_slot(Action &action, const slot_handle_t slot_handle)

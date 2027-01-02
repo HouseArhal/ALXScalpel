@@ -17,13 +17,13 @@
 #include "DNA_collection_types.h"
 #include "DNA_scene_types.h"
 
-#include "BLI_utildefines.hh"
+#include "BLI_utildefines.h"
 
-#include "BLI_ghash.hh"
-#include "BLI_listbase.hh"
+#include "BLI_ghash.h"
+#include "BLI_listbase.h"
 #include "BLI_path_utils.hh"
 #include "BLI_set.hh"
-#include "BLI_string.hh"
+#include "BLI_string.h"
 #include "BLI_vector_set.hh"
 
 #include "BLT_translation.hh"
@@ -205,8 +205,7 @@ static void library_blend_read_data(BlendDataReader *reader, ID *id)
 static void library_blend_read_after_liblink(BlendLibReader * /*reader*/, ID *id)
 {
   Library *lib = reinterpret_cast<Library *>(id);
-  if (lib->flag & LIBRARY_FLAG_IS_ARCHIVE) {
-    BLI_assert(lib->archive_parent_library);
+  if ((lib->flag & LIBRARY_FLAG_IS_ARCHIVE) && lib->archive_parent_library) {
     lib->archive_parent_library->runtime->archived_libraries.append(lib);
   }
 }

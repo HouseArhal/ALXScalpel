@@ -13,9 +13,9 @@
 #include <frameobject.h>
 
 #include "BLI_path_utils.hh"
-#include "BLI_utildefines.hh"
+#include "BLI_utildefines.h"
 #ifdef WIN32
-#  include "BLI_string.hh" /* BLI_strcasecmp */
+#  include "BLI_string.h" /* BLI_strcasecmp */
 #endif
 
 #include "bpy_traceback.hh"

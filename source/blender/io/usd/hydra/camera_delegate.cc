@@ -10,7 +10,7 @@
 
 #include "BKE_idprop.hh"
 
-#include "BLI_listbase.hh"
+#include "BLI_listbase.h"
 
 #include <pxr/imaging/hd/dataSource.h>
 #include <pxr/imaging/hd/overlayContainerDataSource.h>

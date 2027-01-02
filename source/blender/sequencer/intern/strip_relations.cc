@@ -11,14 +11,15 @@
 #include "DNA_scene_types.h"
 #include "DNA_sequence_types.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_base_c.hh"
-#include "BLI_session_uid.hh"
-#include "BLI_string.hh"
+#include "BLI_listbase.h"
+#include "BLI_math_base.h"
+#include "BLI_session_uid.h"
+#include "BLI_string.h"
 
 #include "BKE_layer.hh"
 #include "BKE_main.hh"
 #include "BKE_report.hh"
+#include "BKE_scene.hh"
 
 #include "DEG_depsgraph.hh"
 
@@ -183,6 +184,28 @@ void relations_invalidate_cache(Scene *scene, Strip *strip)
   prefetch_stop(scene);
 }
 
+void relations_tag_temporary_animation_frame(Scene *scene)
+{
+  Editing *ed = editing_get(scene);
+  if (ed != nullptr) {
+    ed->runtime->temporary_animation_frame = BKE_scene_frame_get(scene);
+  }
+}
+
+void relations_invalidate_temporary_animation_frame(Scene *scene)
+{
+  Editing *ed = editing_get(scene);
+  if (ed == nullptr || !ed->runtime->temporary_animation_frame.has_value()) {
+    return;
+  }
+
+  const float temp_frame = ed->runtime->temporary_animation_frame.value();
+  if (temp_frame != BKE_scene_frame_get(scene)) {
+    final_image_cache_invalidate_frame_range(scene, temp_frame, temp_frame);
+    ed->runtime->temporary_animation_frame.reset();
+  }
+}
+
 void relations_invalidate_scene_strips(const Main *bmain, const Scene *scene_target)
 {
   for (Scene &scene : bmain->scenes) {
@@ -333,6 +356,18 @@ void relations_free_all_anim_ibufs(Scene *scene, int timeline_frame)
 
   const int frame_range[2] = {-MAXFRAME, MAXFRAME};
   sequencer_all_free_anim_ibufs(scene, &ed->seqbase, timeline_frame, frame_range);
+}
+
+void relations_refresh_all(Scene *scene)
+{
+  Editing *ed = editing_get(scene);
+  if (ed == nullptr) {
+    return;
+  }
+
+  relations_free_imbuf(scene, &ed->seqbase, false);
+  media_presence_free(scene);
+  cache_cleanup(scene, CacheCleanup::All);
 }
 
 static Strip *sequencer_check_scene_recursion(Scene *scene, ListBaseT<Strip> *seqbase)

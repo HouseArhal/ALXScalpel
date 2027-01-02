@@ -3,9 +3,9 @@
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
 #include "BLI_kdtree.hh"
-#include "BLI_math_geom_c.hh"
+#include "BLI_math_geom.h"
 #include "BLI_math_quaternion.hh"
-#include "BLI_math_rotation_c.hh"
+#include "BLI_math_rotation.h"
 #include "BLI_noise.hh"
 #include "BLI_rand.hh"
 #include "BLI_task.hh"
@@ -579,6 +579,9 @@ static PointCloud *create_points_poisson_disk(const Mesh &mesh,
                                               const bke::AttributeFilter &attribute_filter,
                                               const bool use_legacy_normal)
 {
+  if (density_max <= 0.0f) {
+    return nullptr;
+  }
   Array<int> count_data;
   const OffsetIndices<int> points_by_tri = calc_tri_point_offsets(
       mesh, density_max, seed, count_data);

@@ -9,17 +9,17 @@
 #include <algorithm>
 
 #include "BLI_array.hh"
+#include "BLI_math_base.h"
 #include "BLI_math_base.hh"
-#include "BLI_math_base_c.hh"
-#include "BLI_math_geom_c.hh"
+#include "BLI_math_geom.h"
 
-#include "BLI_math_bits.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_utildefines.hh"
+#include "BLI_math_bits.h"
+#include "BLI_math_matrix.h"
+#include "BLI_math_rotation.h"
+#include "BLI_math_vector.h"
+#include "BLI_utildefines.h"
 
-#include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
+#include "BLI_strict_flags.h" /* IWYU pragma: keep. Keep last. */
 
 namespace blender {
 
@@ -5685,7 +5685,14 @@ float geodesic_distance_propagate_across_triangle(
          * the edge between v1 and v2. */
         const float x_intercept = S_[0] + h * (v0_[0] - S_[0]) / (v0_[1] + h);
         if (x_intercept >= 0.0f && x_intercept <= d12) {
-          return len_v2v2(S_, v0_);
+          const float dist0 = len_v2v2(S_, v0_);
+
+          /* Reject the distance when v0 is closer to the virtual source point than both
+           * v1 and v2. This is a heuristic to detect when v1 and v2 did not originate from
+           * the same source, and the virtual source point is bogus. */
+          if (dist0 >= std::min(dist1, dist2)) {
+            return dist0;
+          }
         }
       }
     }

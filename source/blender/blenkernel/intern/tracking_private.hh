@@ -14,7 +14,7 @@
 #include "DNA_movieclip_types.h"
 
 #include "BLI_map.hh"
-#include "BLI_threads.hh"
+#include "BLI_threads.h"
 struct libmv_CameraIntrinsicsOptions;
 struct libmv_TrackRegionOptions;
 struct libmv_FrameAccessor;

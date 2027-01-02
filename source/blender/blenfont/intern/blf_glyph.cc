@@ -25,10 +25,10 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_color_c.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_rect.hh"
+#include "BLI_listbase.h"
+#include "BLI_math_color.h"
+#include "BLI_math_geom.h"
+#include "BLI_rect.h"
 
 #include "BLF_api.hh"
 
@@ -37,7 +37,7 @@
 #include "blf_internal.hh"
 #include "blf_internal_types.hh"
 
-#include "BLI_string_utf8.hh"
+#include "BLI_string_utf8.h"
 
 #ifndef WITH_HEADLESS
 #  include "nanosvgrast.h"
@@ -45,7 +45,7 @@
 #  include "svg_icons.h"
 #endif /* WITH_HEADLESS */
 
-#include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
+#include "BLI_strict_flags.h" /* IWYU pragma: keep. Keep last. */
 
 namespace blender {
 
@@ -136,6 +136,7 @@ GlyphCacheBLF *blf_glyph_cache_acquire(FontBLF *font)
   GlyphCacheBLF *gc = blf_glyph_cache_find(font);
 
   if (!gc) {
+    std::scoped_lock lock(ft_lib_mutex);
     gc = blf_glyph_cache_new(font);
   }
 
@@ -1366,6 +1367,9 @@ GlyphBLF *blf_glyph_ensure(FontBLF *font, GlyphCacheBLF *gc, const uint charcode
   if (g) {
     return g;
   }
+
+  /* Rendering may use and change the state of fallback fonts. */
+  std::scoped_lock lock(ft_lib_mutex);
 
   /* Glyph might not come from the initial font. */
   FontBLF *font_with_glyph = font;

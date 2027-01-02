@@ -17,7 +17,7 @@
 #include "DNA_space_types.h"
 #include "DNA_view3d_types.h"
 
-#include "BLI_math_vector_c.hh"
+#include "BLI_math_vector.h"
 
 #include "BLT_translation.hh"
 

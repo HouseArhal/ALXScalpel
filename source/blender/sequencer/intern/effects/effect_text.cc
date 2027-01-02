@@ -14,13 +14,13 @@
 
 #include "BLI_map.hh"
 #include "BLI_math_base.hh"
-#include "BLI_math_rotation_c.hh"
+#include "BLI_math_rotation.h"
+#include "BLI_math_vector.h"
 #include "BLI_math_vector.hh"
-#include "BLI_math_vector_c.hh"
 #include "BLI_path_utils.hh"
-#include "BLI_rect.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utf8.hh"
+#include "BLI_rect.h"
+#include "BLI_string.h"
+#include "BLI_string_utf8.h"
 #include "BLI_task.hh"
 #include "BLI_vector.hh"
 
@@ -77,6 +77,7 @@ struct SeqFontMap {
 };
 
 static SeqFontMap g_font_map;
+static int g_fallback_font_id = -1;
 
 void fontmap_clear()
 {
@@ -88,6 +89,11 @@ void fontmap_clear()
     BLF_unload_id(item.value);
   }
   g_font_map.name_to_mem_font_id.clear();
+
+  if (g_fallback_font_id) {
+    BLF_unload_id(g_fallback_font_id);
+    g_fallback_font_id = -1;
+  }
 }
 
 static int strip_load_font_file(const std::string &path)
@@ -800,8 +806,7 @@ static int text_effect_line_size_get(const RenderData *context, const TextVars &
 
 static int text_effect_font_init(const RenderData *context, TextVars &text, FontFlags font_flags)
 {
-  int font = blf_mono_font_render;
-
+  int font = -1;
   /* In case font got unloaded behind our backs: mark it as needing a load. */
   if (text.text_blf_id >= 0 && !BLF_is_loaded_id(text.text_blf_id)) {
     text.text_blf_id = STRIP_FONT_NOT_LOADED;
@@ -814,6 +819,15 @@ static int text_effect_font_init(const RenderData *context, TextVars &text, Font
 
   if (text.text_blf_id >= 0) {
     font = text.text_blf_id;
+  }
+
+  if (font < 0) {
+    /* Try to fallback to the default Blender monospaced font. */
+    std::lock_guard lock(g_font_map.mutex);
+    if (g_fallback_font_id < 0) {
+      g_fallback_font_id = BLF_load_mono_default(true);
+    }
+    font = g_fallback_font_id;
   }
 
   BLF_size(font, text_effect_line_size_get(context, text));
@@ -1083,8 +1097,8 @@ static SeqResult do_text_effect(const RenderData *context,
   TextVars *data = static_cast<TextVars *>(strip->effectdata);
 
   /* Guard against parallel accesses to the fonts map. */
-  std::lock_guard font_map_lock(g_font_map.mutex);
   std::lock_guard text_runtime_lock(text_runtime_mutex);
+  std::lock_guard font_map_lock(g_font_map.mutex);
 
   text_effect_update_runtime(context, *data, {out.image->x, out.image->y});
   const int font = data->runtime->font;

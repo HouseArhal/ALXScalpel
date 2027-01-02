@@ -13,7 +13,7 @@
 #include "Image.h"
 #include "ImagePyramid.h"
 
-#include "BLI_sys_types.hh"
+#include "BLI_sys_types.h"
 
 using namespace std;
 

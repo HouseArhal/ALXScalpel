@@ -8,7 +8,7 @@
 #include <pxr/imaging/hd/dataSource.h>
 #include <pxr/usd/sdf/path.h>
 
-#include "BLI_string.hh"
+#include "BLI_string.h"
 
 #include "DNA_space_enums.h"
 

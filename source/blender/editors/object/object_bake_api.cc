@@ -21,11 +21,11 @@
 #include "RNA_define.hh"
 #include "RNA_enum_types.hh"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_geom_c.hh"
+#include "BLI_listbase.h"
+#include "BLI_math_geom.h"
 #include "BLI_path_utils.hh"
 #include "BLI_string_ref.hh"
-#include "BLI_string_utf8.hh"
+#include "BLI_string_utf8.h"
 
 #include "BLT_translation.hh"
 
@@ -1851,7 +1851,7 @@ static void bake_init_api_data(wmOperator *op, bContext *C, BakeAPIRender *bkr)
 {
   bScreen *screen = CTX_wm_screen(C);
 
-  bkr->ob = CTX_data_active_object(C);
+  bkr->ob = context_active_object(C);
   bkr->main = CTX_data_main(C);
   bkr->view_layer = CTX_data_view_layer(C);
   bkr->scene = CTX_data_scene(C);

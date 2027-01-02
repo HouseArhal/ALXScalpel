@@ -18,20 +18,20 @@
 #include "DNA_object_types.h"
 
 #include "BLI_array_utils.hh"
-#include "BLI_listbase.hh"
+#include "BLI_listbase.h"
 #include "BLI_map.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_rotation_c.hh"
+#include "BLI_math_geom.h"
+#include "BLI_math_matrix.h"
+#include "BLI_math_rotation.h"
 #include "BLI_math_vector_types.hh"
-#include "BLI_memarena.hh"
+#include "BLI_memarena.h"
 #include "BLI_multi_value_map.hh"
 #include "BLI_ordered_edge.hh"
-#include "BLI_polyfill_2d.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utf8.hh"
+#include "BLI_polyfill_2d.h"
+#include "BLI_string.h"
+#include "BLI_string_utf8.h"
 #include "BLI_task.hh"
-#include "BLI_utildefines.hh"
+#include "BLI_utildefines.h"
 
 #include "BKE_attribute.h"
 #include "BKE_attribute.hh"
@@ -523,7 +523,7 @@ static void convert_mfaces_to_mpolys(ID *id,
   if (id) {
     /* ensure external data is transferred */
     /* TODO(sergey): Use multiresModifier_ensure_external_read(). */
-    CustomData_external_read(fdata_legacy, id, CD_MASK_MDISPS, totface_i);
+    CustomData_external_read(fdata_legacy, "", id, CD_MASK_MDISPS, totface_i);
   }
 
   Map<OrderedEdge, int> eh;

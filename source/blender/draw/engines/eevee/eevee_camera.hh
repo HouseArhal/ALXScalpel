@@ -8,8 +8,8 @@
  * \ingroup eevee
  */
 
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_matrix_c.hh"
+#include "BLI_math_geom.h"
+#include "BLI_math_matrix.h"
 
 #include "BKE_camera.h"
 

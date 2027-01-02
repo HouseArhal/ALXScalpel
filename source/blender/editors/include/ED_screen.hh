@@ -17,7 +17,7 @@
 
 #include "WM_types.hh"
 
-#include "BLI_compiler_attrs.hh"
+#include "BLI_compiler_attrs.h"
 
 namespace blender {
 

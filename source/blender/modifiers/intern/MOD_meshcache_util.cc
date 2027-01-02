@@ -6,7 +6,7 @@
  * \ingroup modifiers
  */
 
-#include "BLI_math_base_c.hh"
+#include "BLI_math_base.h"
 
 #include "DNA_modifier_types.h"
 

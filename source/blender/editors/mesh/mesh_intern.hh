@@ -13,7 +13,7 @@
 #include <cstdarg>
 
 #include "BLI_span.hh"
-#include "BLI_sys_types.hh"
+#include "BLI_sys_types.h"
 
 namespace blender {
 

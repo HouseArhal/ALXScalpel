@@ -5,7 +5,7 @@
 
 #include "testing/testing.h"
 
-#include "BLI_utildefines.hh"
+#include "BLI_utildefines.h"
 
 #include <climits>
 

@@ -5,13 +5,13 @@
 /** \file
  * \ingroup bli
  *
- * Helper functions for BLI_assert.hh header.
+ * Helper functions for BLI_assert.h header.
  */
 
-#include "BLI_assert.hh" /* Own include. */
+#include "BLI_assert.h" /* Own include. */
 
 #ifndef NDEBUG
-#  include "BLI_system.hh"
+#  include "BLI_system.h"
 #endif
 
 #include <cstdio>

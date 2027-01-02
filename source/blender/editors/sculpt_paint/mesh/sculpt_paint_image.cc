@@ -15,11 +15,11 @@
 #include "BLI_bit_vector.hh"
 #include "BLI_bounds.hh"
 #include "BLI_enumerable_thread_specific.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_color_blend.hh"
-#include "BLI_math_geom_c.hh"
+#include "BLI_listbase.h"
+#include "BLI_math_color_blend.h"
+#include "BLI_math_geom.h"
 #ifdef DEBUG_PIXEL_NODES
-#  include "BLI_hash_c.hh"
+#  include "BLI_hash.h"
 #endif
 
 #include "IMB_colormanagement.hh"

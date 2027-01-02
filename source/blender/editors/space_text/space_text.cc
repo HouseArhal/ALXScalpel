@@ -13,8 +13,8 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_string_utf8.hh"
+#include "BLI_listbase.h"
+#include "BLI_string_utf8.h"
 
 #include "BKE_context.hh"
 #include "BKE_lib_query.hh"
@@ -430,6 +430,10 @@ static void text_space_blend_read_data(BlendDataReader * /*reader*/, SpaceLink *
 {
   SpaceText *st = reinterpret_cast<SpaceText *>(sl);
   st->runtime = MEM_new<ed::text::SpaceText_Runtime>(__func__);
+
+  /* Live edit runs scripts, don't keep this setting on file load since it's
+   * not obvious editing the text has this consequence. */
+  st->live_edit = false;
 }
 
 static void text_space_blend_write(BlendWriter *writer, SpaceLink *sl)
@@ -450,6 +454,7 @@ void ED_spacetype_text()
 
   st->spaceid = SPACE_TEXT;
   STRNCPY_UTF8(st->name, "Text");
+  st->struct_size = sizeof(SpaceText);
 
   st->create = text_create;
   st->free = text_free;

@@ -16,10 +16,10 @@
 
 #include "AS_asset_representation.hh"
 
-#include "BLI_fileops.hh"
+#include "BLI_fileops.h"
 #include "BLI_path_utils.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_utildefines.hh"
+#include "BLI_string_utf8.h"
+#include "BLI_utildefines.h"
 
 #include "BLT_translation.hh"
 
@@ -1033,7 +1033,12 @@ bool popup_context_menu_for_button(bContext *C, Button *but, const wmEvent *even
   }
 
   /* Download online assets. */
-  if (but->optype && but->opptr && ed::asset::operator_asset_reference_props_is_set(*but->opptr)) {
+  if (but->optype &&
+      ((but->opptr && ed::asset::operator_asset_reference_props_is_set(*but->opptr)) ||
+       /* Node tools are special and store the asset reference in custom data. Allow them to
+        * display the download button as well. */
+       but->optype->flag & OPTYPE_NODE_TOOL))
+  {
     const asset_system::AssetRepresentation *asset = CTX_wm_asset(C);
     if (asset && asset->is_online_only()) {
       layout.op("ASSET_OT_assets_download", {}, ICON_DOWNLOAD);
@@ -1352,17 +1357,21 @@ bool popup_context_menu_for_button(bContext *C, Button *but, const wmEvent *even
 /** \name Panel Context Menu
  * \{ */
 
-void popup_context_menu_for_panel(bContext *C, ARegion *region, Panel *panel)
+int popup_context_menu_for_panel(bContext *C, ARegion *region, Panel *panel)
 {
   bScreen *screen = CTX_wm_screen(C);
   const bool has_panel_category = panel_category_tabs_is_visible(region);
   const bool any_item_visible = has_panel_category;
 
   if (!any_item_visible) {
-    return;
+    return WM_UI_HANDLER_CONTINUE;
   }
   if (panel && panel->type->parent != nullptr) {
-    return;
+    return WM_UI_HANDLER_CONTINUE;
+  }
+
+  if (!BKE_regiontype_uses_category_tabs(region->runtime->type)) {
+    return WM_UI_HANDLER_CONTINUE;
   }
 
   PointerRNA ptr = RNA_pointer_create_discrete(&screen->id, RNA_Panel, panel);
@@ -1390,6 +1399,7 @@ void popup_context_menu_for_panel(bContext *C, ARegion *region, Panel *panel)
       &prefs_ptr, "show_panel_tabs_compact", UI_ITEM_NONE, IFACE_("Compact Tabs"), ICON_NONE);
 
   popup_menu_end(C, pup);
+  return WM_UI_HANDLER_BREAK;
 }
 
 /** \} */

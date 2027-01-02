@@ -6,7 +6,7 @@
  * \ingroup bli
  */
 
-#include "BLI_session_uid.hh"
+#include "BLI_session_uid.h"
 
 #include "atomic_ops.h"
 

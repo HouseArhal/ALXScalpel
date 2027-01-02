@@ -13,7 +13,7 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_string.hh"
+#include "BLI_string.h"
 
 #include "BKE_text_suggestions.h" /* Own include. */
 

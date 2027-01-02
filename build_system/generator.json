@@ -6,7 +6,16 @@
       "hidden": true,
       "binaryDir": "${sourceParentDir}/build_${presetName}",
       "cacheVariables": {
-        "WITH_FETCH_LIBRARIES": "ON"
+        "WITH_FETCH_LIBRARIES": "ON",
+        "WITH_WINDOWS_BUNDLE_CRT": "ON",
+
+        "WITH_PYTHON_SECURITY": "ON",
+
+        "WITH_CYCLES_DEVICE_CUDA": "ON",
+        "CUDA_TOOLKIT_ROOT_DIR": "E:/Developer/SDK/NVIDIA/Cuda Toolkit/13_5_1",
+
+        "WITH_CYCLES_DEVICE_OPTIX": "ON",
+        "OPTIX_ROOT_DIR": "E:/Developer/SDK/NVIDIA/Optix SDK/9_1_0"
       }
     },
     {

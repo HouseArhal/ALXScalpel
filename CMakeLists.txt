@@ -15,6 +15,8 @@ endif ()
 
 set(${CMAKE_BINARY_DIR})
 
+# SCRIPTS
+include(components.cmake)
 
 if (NOT EXECUTABLE_OUTPUT_PATH)
   set(FIRST_RUN TRUE)
@@ -1417,7 +1419,6 @@ if (WITH_CYCLES AND WITH_CYCLES_DEVICE_CUDA AND NOT WITH_CUDA_DYNLOAD)
 endif ()
 
 if (WITH_CYCLES_DEVICE_HIP)
-  # Currently HIP must be dynamically loaded, this may change in future toolkits
   set(WITH_HIP_DYNLOAD ON)
 endif ()
 
@@ -2090,7 +2091,6 @@ if (CMAKE_C_COMPILER_ID STREQUAL "GNU")
   endif ()
 
 elseif (CMAKE_C_COMPILER_ID MATCHES "Clang")
-  # Matches both "Clang", "AppleClang" on macOS and "clang-cl" on Windows.
 
   if (MSVC_CLANG)
     # it's a bit odd to remove this flag and then add it right back in

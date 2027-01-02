@@ -8,7 +8,7 @@
 
 #include <algorithm>
 
-#include "BLI_listbase.hh"
+#include "BLI_listbase.h"
 
 #include "DNA_screen_types.h"
 #include "DNA_space_types.h"

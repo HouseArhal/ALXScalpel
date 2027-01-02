@@ -14,9 +14,9 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_rect.hh"
+#include "BLI_listbase.h"
+#include "BLI_math_vector.h"
+#include "BLI_rect.h"
 #include "BLI_set.hh"
 
 #include "BKE_context.hh"
@@ -195,7 +195,7 @@ static bool grease_pencil_layer_update_trans_data(bke::greasepencil::Layer &laye
    * frame numbers. We don't want to edit the frames or remove any drawing here. This will be
    * done at once at the end of the transformation. */
   const GreasePencilFrame src_frame = trans_data.frames_transformed.lookup(src_frame_number);
-  const int src_duration = trans_data.frames_duration.lookup_default(src_frame_number, 0);
+  const int src_duration = 0 /* trans_data.frames_duration.lookup_default(src_frame_number, 0) */;
 
   layer.remove_frame(dst_frame_number);
 

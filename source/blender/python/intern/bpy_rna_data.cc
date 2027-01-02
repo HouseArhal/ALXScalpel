@@ -20,7 +20,7 @@
 #include "../generic/python_compat.hh" /* IWYU pragma: keep. */
 
 #include "BLI_path_utils.hh"
-#include "BLI_string.hh"
+#include "BLI_string.h"
 
 #include "BKE_global.hh"
 #include "BKE_main.hh"
@@ -188,7 +188,7 @@ static PyObject *bpy_rna_data_context_enter(BPy_DataContext *self)
   BLI_assert(!PyObject_GC_IsTracked((PyObject *)self));
   PyObject_GC_Track(self);
 
-  return reinterpret_cast<PyObject *>(self->data_rna);
+  return Py_NewRef(reinterpret_cast<PyObject *>(self->data_rna));
 }
 
 static PyObject *bpy_rna_data_context_exit(BPy_DataContext *self, PyObject * /*args*/)

@@ -8,7 +8,7 @@
 
 #pragma once
 
-#include "BLI_assert.hh"
+#include "BLI_assert.h"
 
 namespace blender {
 

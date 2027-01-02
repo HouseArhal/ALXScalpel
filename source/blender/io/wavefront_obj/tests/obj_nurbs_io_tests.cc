@@ -2,7 +2,7 @@
  *
  * SPDX-License-Identifier: Apache-2.0 */
 #include "BLI_array_utils.hh"
-#include "BLI_string.hh"
+#include "BLI_string.h"
 
 #include "BKE_appdir.hh"
 #include "BKE_curves.hh"

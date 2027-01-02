@@ -11,9 +11,9 @@
 #include "DNA_space_types.h"
 #include "MEM_guardedalloc.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utf8.hh"
+#include "BLI_listbase.h"
+#include "BLI_string.h"
+#include "BLI_string_utf8.h"
 
 #include "BKE_context.hh"
 #include "BKE_preferences.h"
@@ -405,6 +405,7 @@ void ED_spacetype_userpref()
 
   st->spaceid = SPACE_USERPREF;
   STRNCPY_UTF8(st->name, "Userpref");
+  st->struct_size = sizeof(SpaceUserPref);
 
   st->create = userpref_create;
   st->free = userpref_free;

@@ -8,7 +8,7 @@
 #include "BKE_idtype.hh"
 #include "BKE_lib_remap.hh"
 
-#include "BLI_string.hh"
+#include "BLI_string.h"
 
 #include "DNA_ID.h"
 

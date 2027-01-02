@@ -9,7 +9,7 @@
 #include "DNA_userdef_types.h"
 #include "DNA_vec_types.h"
 
-#include "BLI_utildefines.hh"
+#include "BLI_utildefines.h"
 
 #include "BIF_glutil.hh"
 

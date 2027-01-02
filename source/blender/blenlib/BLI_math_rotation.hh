@@ -278,7 +278,7 @@ template<typename T>
 
   const T vec_len = length(vector);
 
-  if (vec_len == 0.0f) [[unlikely]] {
+  if (UNLIKELY(vec_len == 0.0f)) {
     return QuaternionBase<T>::identity();
   }
 

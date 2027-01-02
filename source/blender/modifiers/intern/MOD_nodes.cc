@@ -14,11 +14,11 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_listbase.hh"
+#include "BLI_listbase.h"
 #include "BLI_multi_value_map.hh"
 #include "BLI_set.hh"
-#include "BLI_string.hh"
-#include "BLI_utildefines.hh"
+#include "BLI_string.h"
+#include "BLI_utildefines.h"
 
 #include "DNA_array_utils.hh"
 #include "DNA_collection_types.h"
@@ -428,7 +428,7 @@ static void update_panels_from_node_group(NodesModifierData &nmd)
   nmd.panels_num = interface_panels.size();
 }
 
-static void update_system_properties(Object &object, NodesModifierData &nmd)
+static void update_system_properties(Main &bmain, Object &object, NodesModifierData &nmd)
 {
   if (!nmd.modifier.system_properties) {
     nmd.modifier.system_properties =
@@ -439,12 +439,12 @@ static void update_system_properties(Object &object, NodesModifierData &nmd)
   }
   PointerRNA properties_ptr = RNA_pointer_create_discrete(
       &object.id, RNA_NodesModifierProperties, &nmd);
-  RNA_ensure_and_sync_system_properties(properties_ptr, *nmd.modifier.system_properties);
+  RNA_ensure_and_sync_system_properties(bmain, properties_ptr, *nmd.modifier.system_properties);
 }
 
-void MOD_nodes_update_interface(Object *object, NodesModifierData *nmd)
+void MOD_nodes_update_interface(Main &bmain, Object *object, NodesModifierData *nmd)
 {
-  update_system_properties(*object, *nmd);
+  update_system_properties(bmain, *object, *nmd);
   update_bakes_from_node_group(*nmd);
   update_panels_from_node_group(*nmd);
   nmd->runtime->usage_cache.reset();

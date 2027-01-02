@@ -15,7 +15,7 @@
 #include "BKE_nla.hh"
 #include "BKE_node.hh"
 
-#include "BLI_listbase.hh"
+#include "BLI_listbase.h"
 #include "BLI_set.hh"
 
 #include "ANIM_action.hh"
@@ -33,6 +33,7 @@ void rebuild_slot_user_cache(Main &bmain)
     for (Slot *slot : action.slots()) {
       BLI_assert_msg(slot->runtime, "Slot::runtime should always be allocated");
       slot->runtime->users.clear();
+      slot->runtime->owners.clear();
     }
   }
 
@@ -54,12 +55,14 @@ void rebuild_slot_user_cache(Main &bmain)
       return false;
     }
 
-    foreach_action_slot_use(*id, [&](Action &action, slot_handle_t slot_handle) {
-      Slot *slot = action.slot_for_handle(slot_handle);
+    foreach_action_slot_use(*id, [&](const Action &action, slot_handle_t slot_handle) {
+      const Slot *slot = action.slot_for_handle(slot_handle);
       if (!slot) {
         return true;
       }
-      slot->users_add(*id);
+      /* Constant cast because the `foreach` produces const Actions, and I (Sybren)
+       * didn't want to make a non-const duplicate. */
+      const_cast<Slot *>(slot)->users_add(*id);
       return true;
     });
 

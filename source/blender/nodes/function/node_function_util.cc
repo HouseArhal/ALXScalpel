@@ -4,7 +4,7 @@
 
 #include <optional>
 
-#include "BLI_string.hh"
+#include "BLI_string.h"
 
 #include "node_function_util.hh"
 #include "node_util.hh"

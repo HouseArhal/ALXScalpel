@@ -8,20 +8,20 @@
 
 #include "BLI_array.hh"
 #include "BLI_array_utils.hh"
-#include "BLI_assert.hh"
+#include "BLI_assert.h"
 #include "BLI_enumerable_thread_specific.hh"
 #include "BLI_index_mask.hh"
 #include "BLI_index_range.hh"
-#include "BLI_listbase.hh"
+#include "BLI_listbase.h"
 #include "BLI_math_base.hh"
 #include "BLI_math_matrix.hh"
 #include "BLI_math_vector.hh"
 #include "BLI_math_vector_types.hh"
 #include "BLI_offset_indices.hh"
 #include "BLI_span.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_utildefines.hh"
+#include "BLI_string.h"
+#include "BLI_string_utf8.h"
+#include "BLI_utildefines.h"
 #include "BLI_vector.hh"
 
 #include "BLT_translation.hh"
@@ -2581,6 +2581,7 @@ static struct Clipboard {
    * clipboard into another object. */
   Vector<std::pair<uint, int>> materials;
   int materials_in_source_num;
+  ListBaseT<bDeformGroup> defnames;
 } *grease_pencil_clipboard = nullptr;
 
 /** The clone brush accesses the clipboard from multiple threads. Protect from parallel access. */
@@ -2756,6 +2757,8 @@ static wmOperatorStatus grease_pencil_copy_strokes_exec(bContext *C, wmOperator 
     const Material *material = BKE_object_material_get(object, material_index + 1);
     clipboard.materials.append({material ? material->id.session_uid : 0, material_index});
   }
+
+  BKE_defgroup_copy_list(&clipboard.defnames, BKE_id_defgroup_list_get(object->data));
 
   /* Report the numbers. */
   if (selection_domain == bke::AttrDomain::Curve) {
@@ -2984,6 +2987,18 @@ static wmOperatorStatus grease_pencil_paste_strokes_exec(bContext *C, wmOperator
   }
   else {
     BLI_assert_unreachable();
+  }
+
+  if (!clipboard.defnames.is_empty()) {
+    ListBaseT<bDeformGroup> *deflist = BKE_id_defgroup_list_get_mutable(object->data);
+    for (const bDeformGroup &defgroup : clipboard.defnames) {
+      if (BKE_defgroup_name_index(deflist, defgroup.name) != -1) {
+        continue;
+      }
+      bDeformGroup *new_group = BKE_defgroup_duplicate(&defgroup);
+      BLI_addtail(deflist, new_group);
+    }
+    clipboard.defnames.free_no_destruct();
   }
 
   DEG_id_tag_update(&grease_pencil.id, ID_RECALC_GEOMETRY);
@@ -5120,6 +5135,12 @@ static wmOperatorStatus grease_pencil_set_stroke_type_exec(bContext *C, wmOperat
           strokes, memory, [&](const int64_t index) { return fill_ids.span[index] == 0; });
       bke::greasepencil::gather_next_available_fill_ids(
           fill_ids.span.varray(), selected_non_fill_strokes, fill_ids.span);
+      bke::SpanAttributeWriter<float> fill_opacities =
+          attributes.lookup_or_add_for_write_span<float>("fill_opacity", bke::AttrDomain::Curve);
+
+      /* Each non fill selected stroke becomes a new fill. */
+      index_mask::masked_fill(fill_opacities.span, 1.0f, selected_non_fill_strokes);
+      fill_opacities.finish();
     }
 
     hide_stroke.finish();

@@ -9,7 +9,7 @@
  */
 #include <Python.h>
 
-#include "BLI_utildefines.hh"
+#include "BLI_utildefines.h"
 
 #include "bpy_capi_utils.hh"
 

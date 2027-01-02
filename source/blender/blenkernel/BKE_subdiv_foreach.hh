@@ -10,7 +10,7 @@
 
 #include "BLI_offset_indices.hh"
 #include "BLI_span.hh"
-#include "BLI_sys_types.hh"
+#include "BLI_sys_types.h"
 
 namespace blender {
 

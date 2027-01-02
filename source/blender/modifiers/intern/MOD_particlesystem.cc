@@ -9,7 +9,7 @@
 #include <cstddef>
 #include <cstring>
 
-#include "BLI_utildefines.hh"
+#include "BLI_utildefines.h"
 
 #include "BLT_translation.hh"
 

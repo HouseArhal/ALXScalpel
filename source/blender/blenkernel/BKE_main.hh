@@ -25,11 +25,11 @@
 
 #include "DNA_listBase.h"
 
-#include "BLI_compiler_attrs.hh"
+#include "BLI_compiler_attrs.h"
 #include "BLI_map.hh"
 #include "BLI_math_matrix_types.hh"
 #include "BLI_set.hh"
-#include "BLI_sys_types.hh"
+#include "BLI_sys_types.h"
 #include "BLI_utility_mixins.hh"
 #include "BLI_vector_set.hh"
 
@@ -456,6 +456,11 @@ struct Main : NonCopyable, NonMovable {
  * created one in `G_MAIN`.
  */
 Main *BKE_main_new();
+/**
+ * Initialize a new Main data-base, based on a reference for relative path and colorspace
+ * conversions.
+ */
+void BKE_main_init_from_reference(Main &bmain, const Main &reference);
 /**
  * Make given \a bmain empty again, and free all runtime mappings.
  *

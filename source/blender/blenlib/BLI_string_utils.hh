@@ -11,10 +11,10 @@
 #include <cstdarg>
 #include <string>
 
-#include "BLI_compiler_attrs.hh"
+#include "BLI_compiler_attrs.h"
 #include "BLI_function_ref.hh"
 #include "BLI_string_ref.hh"
-#include "BLI_utildefines.hh"
+#include "BLI_utildefines.h"
 
 namespace blender {
 

@@ -4,7 +4,7 @@
 
 #pragma once
 
-#include "BLI_sys_types.hh"
+#include "BLI_sys_types.h"
 
 namespace blender {
 

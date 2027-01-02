@@ -12,7 +12,7 @@
 
 #include "BLI_bit_vector.hh"
 #include "BLI_span.hh"
-#include "BLI_sys_types.hh" /* for bool */
+#include "BLI_sys_types.h" /* for bool */
 
 #include <string>
 
@@ -338,18 +338,6 @@ void BKE_animsys_evaluate_animdata(struct ID *id,
                                    const struct AnimationEvalContext *anim_eval_context,
                                    eAnimData_Recalc recalc,
                                    bool flush_to_original);
-
-/**
- * Evaluation of all ID-blocks with Animation Data blocks - Animation Data Only
- *
- * This will evaluate only the animation info available in the animation data-blocks
- * encountered. In order to enforce the system by which some settings controlled by a
- * 'local' (i.e. belonging in the nearest ID-block that setting is related to, not a
- * standard 'root') block are overridden by a larger 'user'
- */
-void BKE_animsys_evaluate_all_animation(struct Main *main,
-                                        struct Depsgraph *depsgraph,
-                                        float ctime);
 
 /* ------------ Specialized API --------------- */
 /* There are a few special tools which require these following functions. They are NOT to be used

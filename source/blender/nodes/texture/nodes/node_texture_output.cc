@@ -8,7 +8,7 @@
 
 #include <algorithm>
 
-#include "BLI_string.hh"
+#include "BLI_string.h"
 
 #include "node_texture_util.hh"
 #include "node_util.hh"

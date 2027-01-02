@@ -12,7 +12,7 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_heap.hh"
+#include "BLI_heap.h"
 
 #include "bmesh.hh"
 

@@ -6,7 +6,7 @@
  * \ingroup bke
  */
 
-#include "BLI_utildefines.hh"
+#include "BLI_utildefines.h"
 
 #include "BKE_subdiv_topology.hh"
 

@@ -22,7 +22,7 @@
 #endif
 
 #ifdef WITH_INTERNATIONAL
-#  include "BLI_threads.hh"
+#  include "BLI_threads.h"
 #  include "messages.hh"
 #endif /* WITH_INTERNATIONAL */
 

@@ -40,7 +40,7 @@
  * if any of these reference becomes invalid.
  */
 
-#include "BLI_assert.hh"
+#include "BLI_assert.h"
 #include "BLI_listbase_wrapper.hh"
 #include "BLI_vector.hh"
 
@@ -1165,6 +1165,9 @@ inline void PassBase<T>::material_set(Manager &manager,
       if (sampler_state.filtering & GPU_SAMPLER_FILTERING_ANISOTROPIC_ENABLE) {
         sampler_state.disable_filtering_flag(GPU_SAMPLER_FILTERING_ANISOTROPIC_MASK);
         sampler_state.enable_filtering_flag(anisotropic_filtering);
+      }
+      if (tex->ima->runtime->gpuflag & IMA_GPU_MIPMAP_UPDATE_DISABLED) {
+        sampler_state.disable_filtering_flag(GPU_SAMPLER_FILTERING_MIPMAP);
       }
 
       if (*gputex.texture == nullptr) {

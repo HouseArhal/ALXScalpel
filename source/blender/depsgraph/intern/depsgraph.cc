@@ -13,7 +13,7 @@
 #include <cstring>
 #include <type_traits>
 
-#include "BLI_utildefines.hh"
+#include "BLI_utildefines.h"
 
 #include "BKE_global.hh"
 #include "BKE_idtype.hh"

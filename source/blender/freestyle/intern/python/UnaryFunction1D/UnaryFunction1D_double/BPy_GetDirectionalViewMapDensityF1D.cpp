@@ -12,7 +12,7 @@
 #include "../../BPy_Convert.h"
 #include "../../BPy_IntegrationType.h"
 
-#include "BLI_sys_types.hh"
+#include "BLI_sys_types.h"
 
 using namespace Freestyle;
 

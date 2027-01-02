@@ -6,7 +6,7 @@
 
 #include <cstddef>
 
-#include "BLI_assert.hh"
+#include "BLI_assert.h"
 
 #include "intern/opencolorio.hh"
 

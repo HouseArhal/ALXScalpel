@@ -23,18 +23,18 @@
 #include "DNA_object_types.h"
 #include "DNA_scene_types.h"
 
-#include "BLI_assert.hh"
-#include "BLI_ghash.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_color_c.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_session_uid.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utf8.hh"
+#include "BLI_assert.h"
+#include "BLI_ghash.h"
+#include "BLI_listbase.h"
+#include "BLI_math_color.h"
+#include "BLI_math_matrix.h"
+#include "BLI_math_rotation.h"
+#include "BLI_math_vector.h"
+#include "BLI_session_uid.h"
+#include "BLI_string.h"
+#include "BLI_string_utf8.h"
 #include "BLI_string_utils.hh"
-#include "BLI_utildefines.hh"
+#include "BLI_utildefines.h"
 
 #include "BLT_translation.hh"
 
@@ -259,7 +259,8 @@ static void action_foreach_id(ID *id, LibraryForeachIDData *data)
    * NOTE: early-returns by BKE_LIB_FOREACHID_PROCESS_... macros are forbidden in non-readonly
    * cases (see #IDWALK_RET_STOP_ITER documentation). */
 
-  constexpr LibraryForeachIDCallbackFlag idwalk_flags = IDWALK_CB_NEVER_SELF | IDWALK_CB_LOOPBACK;
+  constexpr LibraryForeachIDCallbackFlag idwalk_flags = IDWALK_CB_NEVER_SELF | IDWALK_CB_LOOPBACK |
+                                                        IDWALK_CB_DIRECT_WEAK_LINK;
 
   /* Note that `bmain` can be `nullptr`. An example is in
    * `deg_eval_copy_on_write.cc`, function `deg_expand_eval_copy_datablock`. */
@@ -274,17 +275,36 @@ static void action_foreach_id(ID *id, LibraryForeachIDData *data)
   const bool slot_user_cache_is_known_clean = bmain && !bmain->is_action_slot_to_id_map_dirty;
 
   if (slot_user_cache_is_known_clean) {
+#ifndef NDEBUG
+    /* IDWALK_NO_ORIG_POINTERS_ACCESS should only be set when reading from blend files, and at that
+     * time the is_action_slot_to_id_map_dirty flag should be set already. */
+    const bool may_access_pointers = (BKE_lib_query_foreachid_process_flags_get(data) &
+                                      IDWALK_NO_ORIG_POINTERS_ACCESS) == 0;
+    BLI_assert(may_access_pointers);
+#endif
+
     bool should_invalidate = false;
     for (animrig::Slot *slot : action.slots()) {
       for (ID *&slot_user : slot->runtime_users()) {
         ID *const old_pointer = slot_user;
-        BKE_LIB_FOREACHID_PROCESS_ID(data, slot_user, idwalk_flags);
+
+        const bool is_embedded = (id->flag & ID_FLAG_EMBEDDED_DATA);
+        BKE_LIB_FOREACHID_PROCESS_ID(data,
+                                     slot_user,
+                                     is_embedded ? idwalk_flags | IDWALK_CB_EMBEDDED_NOT_OWNING :
+                                                   idwalk_flags);
+
         /* If slot_user changed, the cache should be invalidated. Not all pointer changes are
          * semantically correct for our use. For example, when ID-remapping is used to replace
          * MECube with MESuzanne. If MECube is animated by some slot before the remap, it will
          * remain animated by that slot after the remap, even when all `object->data` pointers now
          * reference MESuzanne instead. */
         should_invalidate |= (slot_user != old_pointer);
+      }
+      for (ID *&slot_owner : slot->runtime_owners()) {
+        ID *const old_pointer = slot_owner;
+        BKE_LIB_FOREACHID_PROCESS_ID(data, slot_owner, idwalk_flags);
+        should_invalidate |= (slot_owner != old_pointer);
       }
     }
 
@@ -908,6 +928,9 @@ bPoseChannel *BKE_pose_channel_ensure(bPose *pose, const char *name)
     return nullptr;
   }
 
+  BLI_assert_msg(
+      name[0] != '\0',
+      "Bones have to have a name, otherwise the function below will always return a nullptr");
   /* See if this channel exists */
   chan = BKE_pose_channel_find_name(pose, name);
   if (chan) {
@@ -2001,6 +2024,13 @@ void BKE_pose_blend_read_after_liblink(BlendLibReader *reader, Object *ob, bPose
      * pointer in those cases. */
     if (pchan.custom && pchan.custom->type == OB_ARMATURE) {
       pchan.custom = nullptr;
+    }
+
+    /* An unnamed pose channel can never be matched to a bone, and the bone it belonged to has
+     * been given a name by fix_empty_bone_names() on read. Rebuild so the stale channel is
+     * dropped and a channel for the renamed bone is created. See #162046. */
+    if (pchan.name[0] == '\0') {
+      rebuild = true;
     }
   }
 

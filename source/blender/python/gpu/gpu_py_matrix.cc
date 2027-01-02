@@ -16,7 +16,7 @@
 
 #include <Python.h>
 
-#include "BLI_utildefines.hh"
+#include "BLI_utildefines.h"
 
 #include "../mathutils/mathutils.hh"
 

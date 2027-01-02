@@ -6,8 +6,8 @@
  * \ingroup edanimation
  */
 
-#include "BLI_math_rotation_c.hh"
-#include "BLI_string.hh"
+#include "BLI_math_rotation.h"
+#include "BLI_string.h"
 
 #include "DNA_object_types.h"
 
@@ -130,8 +130,6 @@ Rotation Rotation::converted_to_mode(const eRotationModes mode,
       break;
   }
 
-  normalize_qt(quat);
-
   Rotation converted;
   converted.mode = mode;
   switch (mode) {
@@ -146,6 +144,7 @@ Rotation Rotation::converted_to_mode(const eRotationModes mode,
       break;
 
     default:
+      /* TODO (christoph): pass in a reference rotation for the conversion to euler. */
       BLI_assert(mode <= ROT_MODE_ZYX);
       converted.values.reinitialize(3);
       if (reference_euler) {
@@ -250,6 +249,7 @@ AnimTransformable::AnimTransformable(Object &owner_id, bPoseChannel &pchan)
       owner_id_(&owner_id.id),
       data_(&pchan),
       fcurve_group_name_(pchan.name),
+      name_(pchan.name),
       location_({pchan.loc, 3}),
       rotation_mode_(&pchan.rotmode),
       scale_({pchan.scale, 3})
@@ -263,6 +263,7 @@ AnimTransformable::AnimTransformable(Object &obj)
       owner_id_(&obj.id),
       data_(&obj),
       fcurve_group_name_("Object Transforms"),
+      name_(&obj.id.name[2]),
       location_({obj.loc, 3}),
       rotation_mode_(reinterpret_cast<eRotationModes *>(&obj.rotmode)),
       scale_({obj.scale, 3})
@@ -298,18 +299,7 @@ std::string AnimTransformable::rna_path_to_property(const PropertyType prop_type
       property_name = "scale";
       break;
   }
-  return rna_path_to_property(property_name);
-}
-
-std::string AnimTransformable::rna_path_to_rotation(const eRotationModes rotation_mode) const
-{
-  StringRefNull property_name = animrig::get_rotation_mode_path(rotation_mode);
-  return rna_path_to_property(property_name);
-}
-
-std::string AnimTransformable::rna_path_to_rotation_mode() const
-{
-  return rna_path_to_property("rotation_mode");
+  return this->rna_path_to_property(property_name);
 }
 
 std::string AnimTransformable::rna_path_to_property(const StringRef property_name) const
@@ -318,6 +308,16 @@ std::string AnimTransformable::rna_path_to_property(const StringRef property_nam
     return property_name;
   }
   return fmt::format("{}.{}", rna_path_from_id_, property_name);
+}
+
+std::string AnimTransformable::rna_path_to_rotation(const eRotationModes rotation_mode) const
+{
+  return this->rna_path_to_property(animrig::get_rotation_mode_path(rotation_mode));
+}
+
+std::string AnimTransformable::rna_path_to_rotation_mode() const
+{
+  return this->rna_path_to_property("rotation_mode");
 }
 
 TransformFloats AnimTransformable::get_property(const PropertyType prop_type) const
@@ -449,14 +449,14 @@ const TransformFloatPtrs *AnimTransformable::get_rotation_array_from_mode(
 
 Rotation AnimTransformable::get_rotation() const
 {
-  return get_rotation_for_mode(*rotation_mode_);
+  return this->get_rotation_for_mode(*rotation_mode_);
 }
 
 Rotation AnimTransformable::get_rotation_for_mode(const eRotationModes mode) const
 {
   Rotation rotation;
   rotation.mode = mode;
-  const Array<float *> *rotations_array = get_rotation_array_from_mode(mode);
+  const TransformFloatPtrs *rotations_array = get_rotation_array_from_mode(mode);
   BLI_assert(rotations_array != nullptr);
   rotation.values = copy_pointers_to_values(*rotations_array);
   return rotation;

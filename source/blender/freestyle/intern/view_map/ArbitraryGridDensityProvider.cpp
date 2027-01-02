@@ -9,7 +9,7 @@
 
 #include "ArbitraryGridDensityProvider.h"
 
-#include "BLI_sys_types.hh"
+#include "BLI_sys_types.h"
 
 #include "BKE_global.hh"
 

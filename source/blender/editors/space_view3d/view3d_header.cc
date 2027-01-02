@@ -12,7 +12,7 @@
 #include "DNA_object_types.h"
 #include "DNA_scene_types.h"
 
-#include "BLI_utildefines.hh"
+#include "BLI_utildefines.h"
 
 #include "BKE_context.hh"
 #include "BKE_editmesh.hh"

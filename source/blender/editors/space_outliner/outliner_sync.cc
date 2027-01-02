@@ -14,7 +14,7 @@
 #include "DNA_space_types.h"
 #include "DNA_workspace_types.h"
 
-#include "BLI_listbase.hh"
+#include "BLI_listbase.h"
 
 #include "BKE_armature.hh"
 #include "BKE_context.hh"
@@ -227,6 +227,7 @@ static void outliner_select_sync_to_pose_bone(TreeElement *te,
                                               Set<bPoseChannel *> &selected_pbones)
 {
   Object *ob = id_cast<Object *>(tselem->id);
+  BKE_pose_ensure_bone_indices(*ob);
   bArmature *arm = id_cast<bArmature *>(ob->data);
   bPoseChannel *pchan = static_cast<bPoseChannel *>(te->directdata);
 

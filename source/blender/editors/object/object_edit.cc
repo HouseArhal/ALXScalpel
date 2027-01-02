@@ -16,11 +16,11 @@
 #include "BLI_path_utils.hh"
 #include "MEM_guardedalloc.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_utildefines.hh"
+#include "BLI_listbase.h"
+#include "BLI_math_rotation.h"
+#include "BLI_string.h"
+#include "BLI_string_utf8.h"
+#include "BLI_utildefines.h"
 
 #include "BLT_translation.hh"
 
@@ -1304,21 +1304,38 @@ void motion_paths_recalc(bContext *C,
     animviz_build_motionpath_targets(ob, targets);
   }
 
-  Depsgraph *depsgraph = animviz_depsgraph_build(bmain, scene, view_layer, targets);
+  Depsgraph *depsgraph;
+  bool free_depsgraph = false;
+  /* For a single frame update it's faster to re-use existing dependency graph and avoid overhead
+   * of building all the relations and so on for a temporary one. */
+  if (range == ANIMVIZ_CALC_RANGE_CURRENT_FRAME) {
+    /* NOTE: Dependency graph will be evaluated at all the frames, but we first need to access some
+     * nested pointers, like animation data. */
+    depsgraph = CTX_data_ensure_evaluated_depsgraph(C);
+    free_depsgraph = false;
+  }
+  else {
+    depsgraph = animviz_depsgraph_build(bmain, scene, view_layer, targets);
+    free_depsgraph = true;
+  }
 
-  animviz_calc_motionpaths(depsgraph, scene, targets, range);
+  animviz_calc_motionpaths(depsgraph, bmain, scene, targets, range);
   animviz_free_motionpath_targets(targets);
 
-  /* Tag objects for copy-on-eval - so paths will draw/redraw
-   * For currently frame only we update evaluated object directly. */
-  for (Object *ob : objects) {
-    if (has_object_motion_paths(ob) || has_pose_motion_paths(ob)) {
-      DEG_id_tag_update(&ob->id, ID_RECALC_SYNC_TO_EVAL);
+  if (range != ANIMVIZ_CALC_RANGE_CURRENT_FRAME) {
+    /* Tag objects for copy-on-eval - so paths will draw/redraw
+     * For currently frame only we update evaluated object directly. */
+    for (Object *ob : objects) {
+      if (has_object_motion_paths(ob) || has_pose_motion_paths(ob)) {
+        DEG_id_tag_update(&ob->id, ID_RECALC_SYNC_TO_EVAL);
+      }
     }
   }
 
   /* Free temporary depsgraph. */
-  DEG_graph_free(depsgraph);
+  if (free_depsgraph) {
+    DEG_graph_free(depsgraph);
+  }
 }
 
 void motion_paths_recalc_selected(bContext *C, Scene *scene, const eAnimvizCalcRange range)
@@ -1919,7 +1936,7 @@ static wmOperatorStatus shade_auto_smooth_exec(bContext *C, wmOperator *op)
         smooth_by_angle_nmd->modifier.flag |= eModifierFlag_PinLast;
         smooth_by_angle_nmd->node_group = node_group;
         id_us_plus(&node_group->id);
-        MOD_nodes_update_interface(object, smooth_by_angle_nmd);
+        MOD_nodes_update_interface(bmain, object, smooth_by_angle_nmd);
         smooth_by_angle_nmd->flag |= NODES_MODIFIER_HIDE_DATABLOCK_SELECTOR |
                                      NODES_MODIFIER_HIDE_MANAGE_PANEL;
         STRNCPY_UTF8(smooth_by_angle_nmd->modifier.name, DATA_(node_group->id.name + 2));

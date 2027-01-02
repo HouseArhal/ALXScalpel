@@ -42,14 +42,14 @@
 #include "DNA_world_types.h"
 
 #include "BLI_function_ref.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_base_c.hh"
-#include "BLI_math_rotation_c.hh"
+#include "BLI_listbase.h"
+#include "BLI_math_base.h"
+#include "BLI_math_rotation.h"
 #include "BLI_path_utils.hh"
-#include "BLI_string_utf8.hh"
+#include "BLI_string_utf8.h"
 #include "BLI_string_utils.hh"
-#include "BLI_threads.hh"
-#include "BLI_utildefines.hh"
+#include "BLI_threads.h"
+#include "BLI_utildefines.h"
 
 #include "BLO_readfile.hh"
 
@@ -1077,7 +1077,9 @@ static void scene_blend_write_compositor_forward_compat(Scene &scene,
                                                  "Final render output",
                                                  "COMPOSITE",
                                                  NODE_CLASS_OUTPUT,
-                                                 false);
+                                                 140.0f,
+                                                 100.0f,
+                                                 true);
       composite_input = &version_node_add_socket(
           *temp_nodetree_copy, *composite_node, SOCK_IN, "NodeSocketColor", "Image");
 
@@ -1350,6 +1352,10 @@ static void scene_blend_read_data(BlendDataReader *reader, ID *id)
   BLO_read_struct(reader, Base, &sce->basact);
 
   BLO_read_struct(reader, ToolSettings, &sce->toolsettings);
+  /* Tool settings are required, except in old files where versioning adds them. */
+  if (sce->toolsettings == nullptr && BLO_read_fileversion_get(reader) > 238) [[unlikely]] {
+    BLO_read_data_invalidate(reader, "Corrupt .blend file, missing scene tool settings");
+  }
   if (sce->toolsettings) {
     UnifiedPaintSettings *ups = &sce->toolsettings->unified_paint_settings;
 
@@ -1529,7 +1535,7 @@ static void scene_blend_read_data(BlendDataReader *reader, ID *id)
   BKE_curvemapping_blend_read(reader, &sce->r.mblur_shutter_curve);
 
   /* insert into global old-new map for reading without UI (link_global accesses it again) */
-  BLO_read_glob_list(reader, &sce->view_layers);
+  BLO_read_glob_list(reader, ViewLayer, &sce->view_layers);
   for (ViewLayer &view_layer : sce->view_layers) {
     BKE_view_layer_blend_read_data(reader, &view_layer);
   }

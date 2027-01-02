@@ -19,21 +19,21 @@
 #  include "CLG_log.h"
 
 #  ifdef WIN32
-#    include "BLI_winstuff.hh"
+#    include "BLI_winstuff.h"
 #  endif
 
-#  include "BLI_args.hh"
-#  include "BLI_dynstr.hh"
-#  include "BLI_fileops.hh"
-#  include "BLI_listbase.hh"
+#  include "BLI_args.h"
+#  include "BLI_dynstr.h"
+#  include "BLI_fileops.h"
+#  include "BLI_listbase.h"
 #  include "BLI_path_utils.hh"
-#  include "BLI_string.hh"
-#  include "BLI_string_utf8.hh"
-#  include "BLI_system.hh"
-#  include "BLI_threads.hh"
-#  include "BLI_utildefines.hh"
+#  include "BLI_string.h"
+#  include "BLI_string_utf8.h"
+#  include "BLI_system.h"
+#  include "BLI_threads.h"
+#  include "BLI_utildefines.h"
 #  ifndef NDEBUG
-#    include "BLI_mempool.hh"
+#    include "BLI_mempool.h"
 #  endif
 
 #  include "BKE_appdir.hh"
@@ -999,13 +999,14 @@ static const char arg_handle_python_set_doc_disable[] =
 
 static int arg_handle_python_set(int /*argc*/, const char ** /*argv*/, void *data)
 {
-  if (bool(data)) {
+  const bool use_autoexec = bool(data);
+  if (use_autoexec) {
     G.f |= G_FLAG_SCRIPT_AUTOEXEC;
   }
   else {
     G.f &= ~G_FLAG_SCRIPT_AUTOEXEC;
   }
-  G.f |= G_FLAG_SCRIPT_OVERRIDE_PREF;
+  G.autoexec_override = use_autoexec;
   return 0;
 }
 

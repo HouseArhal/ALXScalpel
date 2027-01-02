@@ -13,13 +13,13 @@
 #include "DNA_scene_types.h"
 #include "DNA_sequence_types.h"
 
-#include "BLI_fileops.hh"
-#include "BLI_math_base_c.hh"
+#include "BLI_fileops.h"
+#include "BLI_math_base.h"
 #include "BLI_path_utils.hh"
-#include "BLI_string.hh"
+#include "BLI_string.h"
 
 #ifdef WIN32
-#  include "BLI_winstuff.hh"
+#  include "BLI_winstuff.h"
 #else
 #  include <unistd.h>
 #endif

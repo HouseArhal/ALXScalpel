@@ -15,10 +15,10 @@
 #include "BKE_preferences.h"
 #include "BKE_preview_image.hh"
 
-#include "BLI_assert.hh"
-#include "BLI_listbase.hh"
+#include "BLI_assert.h"
+#include "BLI_listbase.h"
 #include "BLI_path_utils.hh"
-#include "BLI_string.hh"
+#include "BLI_string.h"
 
 #include "BLT_translation.hh"
 
@@ -114,7 +114,7 @@ void asset_tooltip(const asset_system::AssetRepresentation &asset,
 BIFIconID asset_preview_icon_id(const asset_system::AssetRepresentation &asset)
 {
   if (const PreviewImage *preview = asset.get_preview()) {
-    if (!BKE_previewimg_is_invalid(preview, ICON_SIZE_ICON)) {
+    if (!BKE_previewimg_is_invalid(preview, ICON_SIZE_PREVIEW)) {
       return preview->runtime->icon_id;
     }
   }

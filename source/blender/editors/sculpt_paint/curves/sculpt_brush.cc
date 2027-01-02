@@ -6,7 +6,7 @@
 
 #include "sculpt_intern.hh"
 
-#include "BLI_math_geom_c.hh"
+#include "BLI_math_geom.h"
 
 #include "DNA_mesh_types.h"
 

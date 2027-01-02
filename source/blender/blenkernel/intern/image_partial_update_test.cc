@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: GPL-2.0-or-later */
 #include "testing/testing.h"
 
-#include "BLI_rect.hh"
+#include "BLI_rect.h"
 
 #include "CLG_log.h"
 

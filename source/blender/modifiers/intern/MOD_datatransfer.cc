@@ -8,7 +8,7 @@
 
 #include <cfloat>
 
-#include "BLI_utildefines.hh"
+#include "BLI_utildefines.h"
 
 #include "BLT_translation.hh"
 

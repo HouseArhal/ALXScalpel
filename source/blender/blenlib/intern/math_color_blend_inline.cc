@@ -6,14 +6,14 @@
  * \ingroup bli
  */
 
-#include "BLI_math_base_c.hh"
+#include "BLI_math_base.h"
 
 #if !BLI_MATH_DO_INLINE
-#  include "BLI_math_color_blend.hh"
+#  include "BLI_math_color_blend.h"
 #endif
 
-#include "BLI_math_color_c.hh"
-#include "BLI_math_vector_c.hh"
+#include "BLI_math_color.h"
+#include "BLI_math_vector.h"
 
 namespace blender {
 

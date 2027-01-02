@@ -12,13 +12,13 @@
 #include <cstdlib>
 #include <cstring>
 
-#include "BLI_fileops.hh"
-#include "BLI_fnmatch.hh"
+#include "BLI_fileops.h"
+#include "BLI_fnmatch.h"
 #include "BLI_path_utils.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utf8.hh"
+#include "BLI_string.h"
+#include "BLI_string_utf8.h"
 #include "BLI_string_utils.hh"
-#include "BLI_utildefines.hh"
+#include "BLI_utildefines.h"
 
 #ifdef WIN32
 #  include "utf_winfunc.hh"
@@ -28,8 +28,8 @@
 #    undef _WIN32_IE
 #  endif
 #  define _WIN32_IE 0x0501
-#  include "BLI_alloca.hh"
-#  include "BLI_winstuff.hh"
+#  include "BLI_alloca.h"
+#  include "BLI_winstuff.h"
 #  include <shlobj.h>
 #  include <windows.h>
 #else
@@ -267,9 +267,10 @@ static int path_normalize_impl(char *path, bool check_blend_relative_prefix)
   }
 
   /* Maintain a pointer to the end of leading `..` component.
-   * Skip leading parent directories because logically they cannot be collapsed. */
+   * Skip leading parent directories because logically they cannot be collapsed.
+   * Bounds check since a trailing `..` steps past the null terminator. */
   char *start_base = path_first_non_slash_part;
-  while (IS_PARENT_DIR(start_base)) {
+  while (start_base < path + path_len && IS_PARENT_DIR(start_base)) {
     start_base += 3;
   }
 
@@ -289,13 +290,14 @@ static int path_normalize_impl(char *path, bool check_blend_relative_prefix)
       start = start_temp + 1; /* Skip the `/`. */
       BLI_assert(start_base != start);
 
-      /* Step `end_all` forwards (over all `..`). */
+      /* Step `end_all` forwards (over all `..`).
+       * Bounds check to avoid reading stale data past the null terminator. */
       char *end_all = start;
       do {
         BLI_assert(IS_PARENT_DIR(end_all));
         end_all += 3;
         BLI_assert(end_all <= path + path_len + 1);
-      } while (IS_PARENT_DIR(end_all));
+      } while (end_all < path + path_len && IS_PARENT_DIR(end_all));
 
       /* Step `start` backwards (until `end` meets `end_all` or `start` meets `start_base`). */
       char *end = start;
@@ -1406,6 +1408,7 @@ const char *BLI_getenv(const char *env)
   static wchar_t buffer[32768];
   wchar_t *env_16 = alloc_utf16_from_8(env, 0);
   if (env_16) {
+    /* Skip zero for both empty strings and when the environment variable isn't found. */
     if (GetEnvironmentVariableW(env_16, buffer, ARRAY_SIZE(buffer))) {
       char *res_utf8 = alloc_utf_8_from_16(buffer, 0);
       /* Make sure the result is valid, and will fit into our temporary storage buffer. */
@@ -1419,6 +1422,7 @@ const char *BLI_getenv(const char *env)
         free(res_utf8);
       }
     }
+    free(env_16);
   }
   return result;
 #else

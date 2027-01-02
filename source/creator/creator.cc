@@ -31,14 +31,14 @@
 
 #include "DNA_genfile.h"
 
-#include "BLI_endian_defines.hh"
+#include "BLI_endian_defines.h"
 #include "BLI_fftw.hh"
 #include "BLI_path_utils.hh"
-#include "BLI_string.hh"
-#include "BLI_system.hh"
-#include "BLI_task_c.hh"
-#include "BLI_threads.hh"
-#include "BLI_utildefines.hh"
+#include "BLI_string.h"
+#include "BLI_system.h"
+#include "BLI_task.h"
+#include "BLI_threads.h"
+#include "BLI_utildefines.h"
 
 /* Mostly initialization functions. */
 #include "BKE_appdir.hh"
@@ -59,7 +59,7 @@
 #include "BKE_volume.hh"
 
 #ifndef WITH_PYTHON_MODULE
-#  include "BLI_args.hh"
+#  include "BLI_args.h"
 #endif
 
 #include "DEG_depsgraph.hh"
@@ -361,6 +361,11 @@ int main(int argc,
 #endif
 
   restore_ld_preload();
+
+  /* Use the v2 Level Zero adapter of the SYCL unified runtime. As a fix for #159584, the v1 Level
+   * Zero adapter is not included. While the Cycles oneAPI device sets this as well, we also need
+   * the environment variable for the use of Open Image Denoise in the compositor. */
+  BLI_setenv_if_new("SYCL_UR_USE_LEVEL_ZERO_V2", "1");
 
 #ifdef WIN32
 #  ifdef USE_WIN32_UNICODE_ARGS

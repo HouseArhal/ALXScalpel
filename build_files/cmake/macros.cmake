@@ -64,13 +64,12 @@ function(path_ensure_trailing_slash
   path_new path_input
   )
   file(TO_NATIVE_PATH "/" _path_sep)
-  # Escape for use in regex (`string(REGEX QUOTE ...)` is only available in CMake 4.2+).
   string(REPLACE "\\" "\\\\" _path_sep_escaped "${_path_sep}")
-  string(REGEX REPLACE "[${_path_sep_escaped}]+$" "" ${path_new} ${path_input})
+  string(REGEX REPLACE "[${_path_sep_escaped}]+$" "" ${path_new} "${path_input}")
   set(${path_new} "${${path_new}}${_path_sep}" PARENT_SCOPE)
 endfunction()
 
-# Strip trailing path separators.
+
 #
 # Return values:
 # - `${path_new}`: the path without trailing separators.
@@ -78,9 +77,8 @@ function(path_strip_trailing_slash
   path_new path_input
   )
   file(TO_NATIVE_PATH "/" _path_sep)
-  # Escape for use in regex (`string(REGEX QUOTE ...)` is only available in CMake 4.2+).
   string(REPLACE "\\" "\\\\" _path_sep_escaped "${_path_sep}")
-  string(REGEX REPLACE "[${_path_sep_escaped}]+$" "" ${path_new} ${path_input})
+  string(REGEX REPLACE "[${_path_sep_escaped}]+$" "" ${path_new} "${path_input}")
   set(${path_new} "${${path_new}}" PARENT_SCOPE)
 endfunction()
 
@@ -1363,7 +1361,12 @@ function(find_python_module_file
   endif()
 
   path_strip_trailing_slash(_python_root "${PYTHON_LIBPATH}")
-  set(_python_base "${_python_root}/python${PYTHON_VERSION}")
+  if(WIN32)
+    # MS-Windows has no `python${PYTHON_VERSION}` directory, `site-packages` is directly in `lib`.
+    set(_python_base "${_python_root}")
+  else()
+    set(_python_base "${_python_root}/python${PYTHON_VERSION}")
+  endif()
   # This always moves up one level (even if there is a trailing slash).
   get_filename_component(_python_root "${_python_root}" DIRECTORY)
   path_ensure_trailing_slash(_python_root "${_python_root}")

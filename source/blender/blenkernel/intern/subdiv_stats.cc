@@ -10,7 +10,7 @@
 
 #include <cstdio>
 
-#include "BLI_time.hh"
+#include "BLI_time.h"
 
 namespace blender::bke::subdiv {
 

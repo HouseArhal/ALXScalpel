@@ -9,7 +9,7 @@
 #include "DNA_outliner_types.h"
 #include "DNA_sequence_types.h"
 
-#include "BLI_listbase.hh"
+#include "BLI_listbase.h"
 
 #include "BLT_translation.hh"
 

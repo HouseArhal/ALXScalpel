@@ -9,8 +9,8 @@
 
 #include "WXEdge.h"
 
-#include "BLI_sys_types.hh"
-#include "BLI_utildefines.hh"
+#include "BLI_sys_types.h"
+#include "BLI_utildefines.h"
 
 #include "BKE_global.hh"
 

@@ -16,12 +16,12 @@
 #include "BKE_scene.hh"
 #include "BKE_screen.hh"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_string.hh"
-#include "BLI_time.hh"
+#include "BLI_listbase.h"
+#include "BLI_math_matrix.h"
+#include "BLI_math_rotation.h"
+#include "BLI_math_vector.h"
+#include "BLI_string.h"
+#include "BLI_time.h"
 
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_query.hh"
@@ -100,10 +100,22 @@ static void wm_xr_session_controller_data_free(wmXrSessionState *state)
 
 static void wm_xr_session_viewfinder_data_free(wmXrSessionState *state)
 {
-  BKE_id_free(nullptr, id_cast<ID *>(state->viewfinder.render_cam_data_id));
+  if (state->viewfinder.render_cam_data_id != nullptr) {
+    BKE_id_free(nullptr, id_cast<ID *>(state->viewfinder.render_cam_data_id));
+    state->viewfinder.render_cam_data_id = nullptr;
+  }
+
+  if (state->viewfinder.offscreen != nullptr) {
+    GPU_offscreen_free(state->viewfinder.offscreen);
+    state->viewfinder.offscreen = nullptr;
+  }
+
+  if (state->viewfinder.viewport != nullptr) {
+    GPU_viewport_free(state->viewfinder.viewport);
+    state->viewfinder.viewport = nullptr;
+  }
+
   GPU_TEXTURE_FREE_SAFE(state->viewfinder.backside_logo_texture);
-  GPU_offscreen_free(state->viewfinder.offscreen);
-  GPU_viewport_free(state->viewfinder.viewport);
 }
 
 void wm_xr_session_data_free(wmXrSessionState *state)
@@ -456,6 +468,12 @@ bContext *WM_xr_session_context_ensure(wmXrData *xr, const wmWindowManager *wm)
   /* XR session root window. Also sets the context scene. */
   wmWindow *xr_win = wm_xr_session_root_window_or_fallback_get(wm, xr->runtime);
   CTX_wm_window_set(xr->runtime->b_context, xr_win);
+
+  /* `Main` may have been replaced while the session is running (global undo),
+   * in which case only the calling context is updated and this XR context is left dangling.
+   *
+   * This is the inverse of the main-context sync in #wm_event_handle_xrevent(). */
+  CTX_data_main_set(xr->runtime->b_context, G_MAIN);
 
   /* Unique offscreen XR area. */
   CTX_wm_area_set(xr->runtime->b_context, xr->runtime->offscreen_area);

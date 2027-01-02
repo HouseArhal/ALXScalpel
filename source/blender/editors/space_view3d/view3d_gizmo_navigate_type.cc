@@ -16,10 +16,10 @@
 
 #include <algorithm>
 
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_vector_c.hh"
+#include "BLI_math_matrix.h"
+#include "BLI_math_vector.h"
 #include "BLI_math_vector_types.hh"
-#include "BLI_sort_utils.hh"
+#include "BLI_sort_utils.h"
 
 #include "BKE_context.hh"
 

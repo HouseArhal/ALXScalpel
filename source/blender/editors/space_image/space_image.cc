@@ -16,9 +16,9 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_threads.hh"
+#include "BLI_listbase.h"
+#include "BLI_string_utf8.h"
+#include "BLI_threads.h"
 
 #include "BKE_colortools.hh"
 #include "BKE_context.hh"
@@ -1316,6 +1316,7 @@ void ED_spacetype_image()
 
   st->spaceid = SPACE_IMAGE;
   STRNCPY_UTF8(st->name, "Image");
+  st->struct_size = sizeof(SpaceImage);
 
   st->create = image_create;
   st->free = image_free;

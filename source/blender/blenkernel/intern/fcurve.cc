@@ -20,14 +20,14 @@
 #include "DNA_anim_types.h"
 #include "DNA_curve_types.h"
 
-#include "BLI_easing.hh"
-#include "BLI_ghash.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_vector_c.hh"
+#include "BLI_easing.h"
+#include "BLI_ghash.h"
+#include "BLI_listbase.h"
+#include "BLI_math_vector.h"
 #include "BLI_math_vector_types.hh"
-#include "BLI_rect.hh"
-#include "BLI_sort_utils.hh"
-#include "BLI_string.hh"
+#include "BLI_rect.h"
+#include "BLI_sort_utils.h"
+#include "BLI_string.h"
 #include "BLI_string_utils.hh"
 #include "BLI_task.hh"
 #include "BLI_vector_set.hh"
@@ -182,7 +182,7 @@ void BKE_fmodifier_name_set(FModifier *fcm, const char *name)
   /* Set default modifier name when name parameter is an empty string.
    * Ensure the name is unique. */
   const FModifierTypeInfo *fmi = get_fmodifier_typeinfo(fcm->type);
-  ListBaseT<FModifier> list = {fcm, fcm};
+  ListBaseT<FModifier> list = BLI_listbase_from_link(fcm);
   BLI_uniquename(&list,
                  fcm,
                  CTX_DATA_(BLT_I18NCONTEXT_ID_ACTION, fmi->name),
@@ -1257,19 +1257,37 @@ void BKE_fcurve_update_handle_flag_from_opposite(BezTriple &key, const HandleSid
     }
   }
 
+  /*
+   * Allowed combinations:
+   * - both handles are the same of any type.
+   * - Vector <> Align, Blender handles that correctly during transforms.
+   * - Vector <> Free, simply no conflicts.
+   *
+   * Explicitly not allowed:
+   * - Align <> Free, is not really meaningful, just use Free or Aligned on both.
+   */
+
   switch (source) {
-    /* Need to ensure that both sides are the same. */
     case HD_AUTO:
-    case HD_ALIGN:
     case HD_AUTO_ANIM:
     case HD_ALIGN_DOUBLESIDE:
       *target = source;
       break;
 
-    case HD_FREE:
+    case HD_ALIGN:
+      if (!ELEM(*target, HD_VECT)) {
+        *target = source;
+      }
+      break;
+
     case HD_VECT:
-      /* If the source was set to either of those, the handle has to be either free or vector. */
-      if (!ELEM(*target, HD_FREE, HD_VECT)) {
+      if (!ELEM(*target, HD_VECT, HD_ALIGN)) {
+        *target = HD_FREE;
+      }
+      break;
+
+    case HD_FREE:
+      if (!ELEM(*target, HD_VECT)) {
         *target = HD_FREE;
       }
       break;

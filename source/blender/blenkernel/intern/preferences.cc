@@ -13,11 +13,11 @@
 #include "AS_essentials_library.hh"
 #include "AS_remote_library.hh"
 
-#include "BLI_fileops.hh"
-#include "BLI_listbase.hh"
+#include "BLI_fileops.h"
+#include "BLI_listbase.h"
 #include "BLI_path_utils.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utf8.hh"
+#include "BLI_string.h"
+#include "BLI_string_utf8.h"
 #include "BLI_string_utils.hh"
 
 #include "BKE_appdir.hh"
@@ -25,7 +25,7 @@
 #include "BKE_blender_version.h"
 #include "BKE_preferences.h"
 
-#include "BLI_utildefines.hh"
+#include "BLI_utildefines.h"
 
 #include "BLT_translation.hh"
 
@@ -713,6 +713,19 @@ bool BKE_preferences_asset_shelf_settings_ensure_catalog_path_enabled(UserDef *u
   bUserAssetShelfSettings *settings = asset_shelf_settings_ensure(userdef, shelf_idname);
   BKE_asset_catalog_path_list_add_path(settings->enabled_catalog_paths, catalog_path);
   return true;
+}
+
+bool BKE_preferences_asset_shelf_settings_disable_catalog_path(UserDef *userdef,
+                                                               const char *shelf_idname,
+                                                               const char *catalog_path)
+{
+  bUserAssetShelfSettings *settings = BKE_preferences_asset_shelf_settings_get(userdef,
+                                                                               shelf_idname);
+  if (!settings) {
+    return false;
+  }
+
+  return BKE_asset_catalog_path_list_remove_path(settings->enabled_catalog_paths, catalog_path);
 }
 
 /** \} */

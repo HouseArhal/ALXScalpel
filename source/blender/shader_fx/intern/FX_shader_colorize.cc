@@ -10,7 +10,7 @@
 #include "BKE_idtype.hh"
 #include "BKE_screen.hh"
 
-#include "BLI_utildefines.hh"
+#include "BLI_utildefines.h"
 
 #include "BLT_translation.hh"
 

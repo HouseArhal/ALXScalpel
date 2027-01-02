@@ -9,11 +9,11 @@
 #include "AS_asset_representation.hh"
 
 #include "BKE_node_socket_value.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_vector_c.hh"
+#include "BLI_listbase.h"
+#include "BLI_math_vector.h"
 #include "BLI_stack.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utf8.hh"
+#include "BLI_string.h"
+#include "BLI_string_utf8.h"
 
 #include "DNA_ID.h"
 #include "DNA_gpencil_legacy_types.h"
@@ -1717,6 +1717,7 @@ void ED_spacetype_node()
 
   st->spaceid = SPACE_NODE;
   STRNCPY_UTF8(st->name, "Node");
+  st->struct_size = sizeof(SpaceNode);
 
   st->create = node_create;
   st->free = node_free;

@@ -10,7 +10,7 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_assert.hh"
+#include "BLI_assert.h"
 
 #include "gpu_texture_private.hh"
 

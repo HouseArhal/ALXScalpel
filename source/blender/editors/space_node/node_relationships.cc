@@ -13,9 +13,9 @@
 #include "DNA_array_utils.hh"
 #include "DNA_node_types.h"
 
-#include "BLI_easing.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_geom_c.hh"
+#include "BLI_easing.h"
+#include "BLI_listbase.h"
+#include "BLI_math_geom.h"
 #include "BLI_stack.hh"
 #include "BLI_vector.hh"
 
@@ -934,6 +934,10 @@ static int node_link_viewer(const bContext &C, bNode &bnode_to_view, bNodeSocket
   }
 
   if (bsocket_to_view == nullptr) {
+    return OPERATOR_CANCELLED;
+  }
+
+  if (!socket_can_be_viewed(*bsocket_to_view)) {
     return OPERATOR_CANCELLED;
   }
 

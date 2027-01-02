@@ -20,7 +20,7 @@
 
 #include "../system/FreestyleConfig.h"
 
-#include "BLI_utildefines.hh"
+#include "BLI_utildefines.h"
 
 #include "MEM_guardedalloc.h"
 

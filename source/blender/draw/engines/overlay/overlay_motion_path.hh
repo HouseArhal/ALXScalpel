@@ -8,7 +8,7 @@
 
 #pragma once
 
-#include "BLI_string.hh"
+#include "BLI_string.h"
 
 #include "DEG_depsgraph_query.hh"
 

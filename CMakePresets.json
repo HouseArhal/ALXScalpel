@@ -1,0 +1,36 @@
+{
+  "version": 9,
+  "cmakeMinimumRequired": {
+    "major": 3,
+    "minor": 21,
+    "patch": 0
+  },
+  "include": [
+    "${sourceDir}/build_system/build_type.json",
+    "${sourceDir}/build_system/platform.json",
+    "${sourceDir}/build_system/generator.json"
+  ],
+  "configurePresets": [
+    {
+      "name": "win-x64-ninja-release",
+      "hidden": false,
+      "inherits": [
+        "release",
+        "windows",
+        "common-gen"
+      ],
+      "architecture": {
+        "value": "x64",
+        "strategy": "set"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "win-x64-ninja-release",
+      "configurePreset": "win-x64-ninja-release",
+      "configuration": "Release"
+    }
+  ]
+}
+

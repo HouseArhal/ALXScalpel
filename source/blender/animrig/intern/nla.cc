@@ -7,7 +7,7 @@
  */
 
 #include "BLI_bit_vector.hh"
-#include "BLI_dynstr.hh"
+#include "BLI_dynstr.h"
 
 #include "BKE_animsys.h"
 #include "BKE_fcurve.hh"

@@ -51,8 +51,8 @@ const EnumPropertyItem rna_enum_color_space_convert_default_items[] = {
 
 #  include "MEM_guardedalloc.h"
 
-#  include "BLI_listbase.hh"
-#  include "BLI_string_utf8.hh"
+#  include "BLI_listbase.h"
+#  include "BLI_string_utf8.h"
 
 #  include "BKE_colorband.hh"
 #  include "BKE_colortools.hh"
@@ -491,7 +491,8 @@ static void rna_ColorManagedDisplaySettings_display_device_set(PointerRNA *ptr, 
   ColorManagedDisplaySettings *display = static_cast<ColorManagedDisplaySettings *>(ptr->data);
   const char *name = IMB_colormanagement_display_get_indexed_name(value);
 
-  if (name) {
+  /* Keep the current display for invalid indices, that may come from animation. */
+  if (name && name[0]) {
     STRNCPY_UTF8(display->display_device, name);
   }
 }

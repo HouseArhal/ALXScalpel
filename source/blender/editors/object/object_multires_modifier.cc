@@ -10,6 +10,7 @@
 #include "DNA_space_types.h"
 #include "DNA_windowmanager_types.h"
 
+#include "BKE_attribute.hh"
 #include "BKE_context.hh"
 #include "BKE_customdata.hh"
 #include "BKE_main.hh"
@@ -18,7 +19,7 @@
 #include "BKE_report.hh"
 
 #include "BLI_path_utils.hh"
-#include "BLI_string_utf8.hh"
+#include "BLI_string_utf8.h"
 
 #include "DEG_depsgraph.hh"
 
@@ -127,16 +128,18 @@ static wmOperatorStatus multires_subdivide_exec(bContext *C, wmOperator *op)
       RNA_enum_get(op->ptr, "mode"));
   multiresModifier_subdivide(object, mmd, subdivide_mode);
 
+  Mesh *mesh = id_cast<Mesh *>(object->data);
+  if (mesh->attributes().contains(".sculpt_mask") &&
+      !CustomData_has_layer(&mesh->corner_data, CD_GRID_PAINT_MASK))
+  {
+    BKE_sculpt_mask_layers_ensure(
+        CTX_data_ensure_evaluated_depsgraph(C), CTX_data_main(C), object, mmd);
+  }
+
   iter_other(CTX_data_main(C), object, true, multires_update_totlevels, &mmd->totlvl);
 
   DEG_id_tag_update(&object->id, ID_RECALC_GEOMETRY);
   WM_event_add_notifier(C, NC_OBJECT | ND_MODIFIER, object);
-
-  if (object->mode & OB_MODE_SCULPT) {
-    /* ensure that grid paint mask layer is created */
-    BKE_sculpt_mask_layers_ensure(
-        CTX_data_ensure_evaluated_depsgraph(C), CTX_data_main(C), object, mmd);
-  }
 
   return OPERATOR_FINISHED;
 }
@@ -273,7 +276,7 @@ static wmOperatorStatus multires_external_save_exec(bContext *C, wmOperator *op)
 
   CustomData_external_add(&mesh->corner_data, &mesh->id, CD_MDISPS, mesh->corners_num, filepath);
   CustomData_external_write(
-      &mesh->corner_data, &mesh->id, CD_MASK_MESH.lmask, mesh->corners_num, 0);
+      &mesh->corner_data, "", &mesh->id, CD_MASK_MESH.lmask, mesh->corners_num, 0);
 
   return OPERATOR_FINISHED;
 }

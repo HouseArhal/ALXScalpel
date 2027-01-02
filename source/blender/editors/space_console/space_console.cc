@@ -13,9 +13,9 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_string.hh"
-#include "BLI_string_utf8.hh"
+#include "BLI_listbase.h"
+#include "BLI_string.h"
+#include "BLI_string_utf8.h"
 
 #include "BKE_context.hh"
 #include "BKE_screen.hh"
@@ -355,6 +355,7 @@ void ED_spacetype_console()
 
   st->spaceid = SPACE_CONSOLE;
   STRNCPY_UTF8(st->name, "Console");
+  st->struct_size = sizeof(SpaceConsole);
 
   st->create = console_create;
   st->free = console_free;

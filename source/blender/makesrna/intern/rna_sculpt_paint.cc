@@ -8,7 +8,7 @@
 
 #include <cstdlib>
 
-#include "BLI_math_base_c.hh"
+#include "BLI_math_base.h"
 
 #include "BLT_translation.hh"
 
@@ -659,6 +659,9 @@ static std::optional<std::string> rna_UnifiedPaintSettings_path(const PointerRNA
           reinterpret_cast<Paint *>(tool_settings->curves_sculpt)) == ptr->data)
   {
     return "tool_settings.curves_sculpt.unified_paint_settings";
+  }
+  if (rna_UnifiedPaintSettings_address_get(&tool_settings->imapaint.paint) == ptr->data) {
+    return "tool_settings.image_paint.unified_paint_settings";
   }
   return std::nullopt;
 }

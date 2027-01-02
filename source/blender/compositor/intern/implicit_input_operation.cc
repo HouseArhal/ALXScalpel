@@ -4,7 +4,7 @@
 
 #include <optional>
 
-#include "BLI_assert.hh"
+#include "BLI_assert.h"
 
 #include "COM_domain.hh"
 #include "COM_implicit_input_operation.hh"

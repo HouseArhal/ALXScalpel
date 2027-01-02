@@ -10,9 +10,9 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_utildefines.hh"
+#include "BLI_listbase.h"
+#include "BLI_string_utf8.h"
+#include "BLI_utildefines.h"
 
 #include "BLT_translation.hh"
 
@@ -293,6 +293,7 @@ void ED_spacetype_topbar()
 
   st->spaceid = SPACE_TOPBAR;
   STRNCPY_UTF8(st->name, "Top Bar");
+  st->struct_size = sizeof(SpaceTopBar);
 
   st->create = topbar_create;
   st->free = topbar_free;

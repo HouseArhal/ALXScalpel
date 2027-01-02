@@ -7,7 +7,7 @@
  */
 
 #include "BLI_math_matrix_types.hh"
-#include "BLI_math_vector_c.hh"
+#include "BLI_math_vector.h"
 
 #include "BKE_nla.hh"
 

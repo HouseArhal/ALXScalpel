@@ -12,16 +12,16 @@
 
 #include "BLI_enum_flags.hh"
 #include "BLI_function_ref.hh"
-#include "BLI_listbase.hh"
+#include "BLI_listbase.h"
 #include "BLI_map.hh"
-#include "BLI_math_matrix_c.hh"
+#include "BLI_math_matrix.h"
 #include "BLI_math_matrix_types.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_rect.hh"
-#include "BLI_string.hh"
-#include "BLI_sys_types.hh"
-#include "BLI_task_c.hh"
-#include "BLI_threads.hh"
+#include "BLI_math_vector.h"
+#include "BLI_rect.h"
+#include "BLI_string.h"
+#include "BLI_sys_types.h"
+#include "BLI_task.h"
+#include "BLI_threads.h"
 
 #include "BLF_api.hh"
 
@@ -107,7 +107,7 @@
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_query.hh"
 
-#include "BLI_time.hh"
+#include "BLI_time.h"
 
 #include "DRW_select_buffer.hh"
 
@@ -669,8 +669,8 @@ namespace draw {
 static bool supports_handle_ranges(DupliObject *dupli, Object *parent, const DRWContext &draw_ctx)
 {
   int ob_type = dupli->ob_data ? BKE_object_obdata_to_type(dupli->ob_data) : OB_EMPTY;
-  if (!ELEM(ob_type, OB_MESH, OB_CURVES_LEGACY, OB_SURF, OB_FONT, OB_POINTCLOUD, OB_GREASE_PENCIL))
-  {
+  if (!ELEM(ob_type, OB_MESH, OB_CURVES_LEGACY, OB_SURF, OB_FONT, OB_POINTCLOUD)) {
+    /* TODO: Add Grease Pencil support. */
     return false;
   }
 
@@ -698,11 +698,6 @@ static bool supports_handle_ranges(DupliObject *dupli, Object *parent, const DRW
     }
     /* Smoke drawing doesn't support handle ranges. */
     return !BKE_modifiers_findby_type(ob, eModifierType_Fluid);
-  }
-
-  if (ob_type == OB_GREASE_PENCIL) {
-    GreasePencil *grease_pencil = reinterpret_cast<GreasePencil *>(dupli->ob_data);
-    return grease_pencil->flag & GREASE_PENCIL_STROKE_ORDER_3D;
   }
 
   return true;
@@ -1013,6 +1008,11 @@ void DRW_cache_free_old_batches(Main *bmain)
     for (ViewLayer &view_layer : scene->view_layers) {
       Depsgraph *depsgraph = BKE_scene_get_depsgraph(scene, &view_layer);
       if (depsgraph == nullptr) {
+        continue;
+      }
+      /* Skip depsgraphs that may still hold dangling IDs from before their last rebuild
+       * (e.g. an inactive view layer), to avoid dereferencing freed data below. */
+      if (!DEG_is_fully_evaluated(depsgraph)) {
         continue;
       }
 

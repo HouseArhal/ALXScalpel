@@ -7,7 +7,14 @@
 ###########################################################################
 
 if(WITH_CYCLES_DEVICE_CUDA AND (WITH_CYCLES_CUDA_BINARIES OR NOT WITH_CUDA_DYNLOAD))
-  find_package(CUDA) # Try to auto locate CUDA toolkit
+  if(POLICY CMP0146)
+    cmake_policy(PUSH)
+    cmake_policy(SET CMP0146 OLD)
+  endif()
+  find_package(CUDA)
+  if(POLICY CMP0146)
+    cmake_policy(POP)
+  endif()
   set_and_warn_library_found("CUDA compiler" CUDA_FOUND WITH_CYCLES_CUDA_BINARIES)
 
   if(CUDA_FOUND)

@@ -18,7 +18,7 @@
 #include <ctype.h>
 #include <errno.h>
 
-#include "BLI_fnmatch.hh"
+#include "BLI_fnmatch.h"
 
 
 /* Comment out all this code if we are using the GNU C Library, and are not

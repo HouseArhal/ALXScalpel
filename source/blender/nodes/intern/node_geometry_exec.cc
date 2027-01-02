@@ -17,7 +17,7 @@
 #include "BKE_node_runtime.hh"
 
 #include "BLI_path_utils.hh"
-#include "BLI_string.hh"
+#include "BLI_string.h"
 
 #include "BLT_translation.hh"
 

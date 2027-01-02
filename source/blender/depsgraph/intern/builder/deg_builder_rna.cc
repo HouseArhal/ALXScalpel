@@ -10,9 +10,9 @@
 
 #include <cstring>
 
-#include "BLI_listbase.hh"
-#include "BLI_string.hh"
-#include "BLI_utildefines.hh"
+#include "BLI_listbase.h"
+#include "BLI_string.h"
+#include "BLI_utildefines.h"
 
 #include "DNA_action_types.h"
 #include "DNA_constraint_types.h"
@@ -353,8 +353,11 @@ RNANodeIdentifier RNANodeQuery::construct_node_identifier(const PointerRNA *ptr,
     node_identifier.type = NodeType::GEOMETRY;
     return node_identifier;
   }
-  else if (RNA_struct_is_a(ptr->type, RNA_Strip)) {
-    /* Sequencer strip */
+  else if (RNA_struct_is_a(ptr->type, RNA_Strip) ||
+           RNA_struct_is_a(ptr->type, RNA_StripModifier) ||
+           ELEM(ptr->type, RNA_StripTransform, RNA_StripCrop, RNA_StripColorBalanceData))
+  {
+    /* Sequencer strip or related nested data. */
     node_identifier.type = NodeType::SEQUENCER;
     return node_identifier;
   }

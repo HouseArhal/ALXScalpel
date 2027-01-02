@@ -23,7 +23,7 @@
 #include "draw_shader_shared.hh"
 
 /* random */
-#include "BLI_hash_c.hh"
+#include "BLI_hash.h"
 
 /* find_rgba_attribute */
 #include "GPU_material.hh"

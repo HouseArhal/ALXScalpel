@@ -6,7 +6,7 @@
  * \ingroup sequencer
  */
 
-#include "BLI_math_vector_c.hh"
+#include "BLI_math_vector.h"
 
 #include "BLT_translation.hh"
 

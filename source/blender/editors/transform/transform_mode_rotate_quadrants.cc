@@ -12,7 +12,7 @@
 #include <optional>
 
 #include "BLI_math_base.hh"
-#include "BLI_math_rotation_c.hh"
+#include "BLI_math_rotation.h"
 
 #include "ED_numinput.hh"
 

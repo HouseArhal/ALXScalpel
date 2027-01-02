@@ -8,7 +8,7 @@
 
 #pragma once
 
-#include "BLI_ghash.hh"
+#include "BLI_ghash.h"
 
 #include "bmesh_class.hh"
 

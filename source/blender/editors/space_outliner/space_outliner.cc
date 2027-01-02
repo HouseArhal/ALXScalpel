@@ -14,10 +14,10 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_mempool.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_utildefines.hh"
+#include "BLI_listbase.h"
+#include "BLI_mempool.h"
+#include "BLI_string_utf8.h"
+#include "BLI_utildefines.h"
 
 #include "BKE_context.hh"
 #include "BKE_lib_query.hh"
@@ -659,6 +659,7 @@ void ED_spacetype_outliner()
 
   st->spaceid = SPACE_OUTLINER;
   STRNCPY_UTF8(st->name, "Outliner");
+  st->struct_size = sizeof(SpaceOutliner);
 
   st->create = outliner_create;
   st->free = outliner_free;

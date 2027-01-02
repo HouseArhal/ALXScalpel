@@ -10,9 +10,9 @@
 #include <cstdlib>
 #include <cstring>
 
-#include "BLI_listbase.hh"
+#include "BLI_listbase.h"
 #include "BLI_path_utils.hh"
-#include "BLI_string_utf8.hh"
+#include "BLI_string_utf8.h"
 
 #include "BLT_translation.hh"
 
@@ -196,7 +196,7 @@ void ED_editors_init(bContext *C)
     else {
       /* TODO(@ideasman42): avoid operator calls. */
       if (obact == &ob) {
-        object::mode_set(C, mode);
+        object::mode_set_ex(C, mode, true, reports);
       }
     }
   }

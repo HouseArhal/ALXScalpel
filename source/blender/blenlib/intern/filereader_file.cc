@@ -9,13 +9,13 @@
 #ifndef WIN32
 #  include <unistd.h> /* for read close */
 #else
-#  include "BLI_winstuff.hh"
+#  include "BLI_winstuff.h"
 #  include "winsock2.h"
 #  include <io.h> /* for open close read */
 #endif
 
-#include "BLI_fileops.hh"
-#include "BLI_filereader.hh"
+#include "BLI_fileops.h"
+#include "BLI_filereader.h"
 
 #include "MEM_guardedalloc.h"
 

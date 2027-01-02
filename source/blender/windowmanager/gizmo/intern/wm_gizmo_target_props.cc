@@ -6,7 +6,7 @@
  * \ingroup wm
  */
 
-#include "BLI_listbase.hh"
+#include "BLI_listbase.h"
 
 #include "BKE_context.hh"
 

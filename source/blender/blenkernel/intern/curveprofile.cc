@@ -13,10 +13,10 @@
 #include "DNA_curve_types.h"
 #include "DNA_curveprofile_types.h"
 
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_rect.hh"
-#include "BLI_utildefines.hh"
+#include "BLI_math_geom.h"
+#include "BLI_math_vector.h"
+#include "BLI_rect.h"
+#include "BLI_utildefines.h"
 
 #include "BKE_curve.hh"
 #include "BKE_curveprofile.h"
@@ -712,9 +712,11 @@ static int sort_points_curvature(const void *in_a, const void *in_b)
   const CurvatureSortPoint *b = static_cast<const CurvatureSortPoint *>(in_b);
 
   if (a->point_curvature > b->point_curvature) {
-    return 0;
+    return -1;
   }
-
+  else if (a->point_curvature == b->point_curvature) {
+    return a->point_index < b->point_index ? -1 : 1;
+  }
   return 1;
 }
 

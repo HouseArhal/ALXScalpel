@@ -9,7 +9,7 @@
 #include "MEM_guardedalloc.h"
 #include <cstring>
 
-#include "BLI_string.hh"
+#include "BLI_string.h"
 
 #include "BKE_global.hh"
 

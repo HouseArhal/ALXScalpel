@@ -8,7 +8,7 @@
 
 #pragma once
 
-#include "BLI_bitmap.hh"
+#include "BLI_bitmap.h"
 
 #include "DNA_listBase.h"
 

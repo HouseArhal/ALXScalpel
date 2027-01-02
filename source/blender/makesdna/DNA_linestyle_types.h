@@ -8,7 +8,7 @@
  * \ingroup DNA
  */
 
-#include "BLI_math_constants.hh"
+#include "BLI_math_constants.h"
 
 #include "DNA_ID.h"
 #include "DNA_listBase.h"

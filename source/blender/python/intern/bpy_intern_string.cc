@@ -14,7 +14,7 @@
 
 #include "bpy_intern_string.hh"
 
-#include "BLI_utildefines.hh"
+#include "BLI_utildefines.h"
 
 namespace blender {
 

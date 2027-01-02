@@ -6,7 +6,7 @@
  * \ingroup imbuf
  */
 
-#include "BLI_utildefines.hh"
+#include "BLI_utildefines.h"
 
 #include "MEM_guardedalloc.h"
 

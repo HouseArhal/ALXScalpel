@@ -6,7 +6,7 @@
 
 #include "OCIO_packed_image.hh"
 
-#include "BLI_assert.hh"
+#include "BLI_assert.h"
 
 #include "error_handling.hh"
 

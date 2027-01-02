@@ -6,7 +6,7 @@
  * \ingroup asset_system
  */
 
-#include "BLI_listbase.hh"
+#include "BLI_listbase.h"
 
 #include "DNA_userdef_types.h"
 

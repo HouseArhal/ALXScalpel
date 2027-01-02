@@ -15,10 +15,10 @@
 #include "DNA_object_types.h"
 #include "DNA_scene_types.h"
 
-#include "BLI_array_utils_c.hh"
-#include "BLI_listbase.hh"
+#include "BLI_array_utils.h"
+#include "BLI_listbase.h"
 #include "BLI_map.hh"
-#include "BLI_string.hh"
+#include "BLI_string.h"
 
 #include "BKE_armature.hh"
 #include "BKE_context.hh"

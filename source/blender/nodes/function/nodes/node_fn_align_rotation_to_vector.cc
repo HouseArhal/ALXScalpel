@@ -4,6 +4,7 @@
 
 #include "BLI_math_quaternion.hh"
 #include "BLI_math_rotation.hh"
+#include "BLI_math_vector.h"
 #include "BLI_math_vector.hh"
 #include "BLI_math_vector_c.hh"
 

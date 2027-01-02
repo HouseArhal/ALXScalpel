@@ -16,10 +16,10 @@
 #include "DNA_screen_types.h"
 #include "MEM_guardedalloc.h"
 
-#include "BLI_listbase.hh"
-#include "BLI_math_base_c.hh"
-#include "BLI_string_utf8.hh"
-#include "BLI_utildefines.hh"
+#include "BLI_listbase.h"
+#include "BLI_math_base.h"
+#include "BLI_string_utf8.h"
+#include "BLI_utildefines.h"
 
 #include "BKE_context.hh"
 #include "BKE_lib_query.hh"
@@ -963,6 +963,7 @@ void ED_spacetype_action()
 
   st->spaceid = SPACE_ACTION;
   STRNCPY_UTF8(st->name, "Action");
+  st->struct_size = sizeof(SpaceAction);
 
   st->create = action_create;
   st->free = action_free;

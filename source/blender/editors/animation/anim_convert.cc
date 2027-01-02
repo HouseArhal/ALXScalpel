@@ -261,16 +261,6 @@ static void convert_rotation_mode_range(const Span<const FCurve *> evaluation_bu
     rotation_values.values[fcurve->array_index] = evaluate_fcurve(fcurve, range.min);
   }
 
-  KeyframeIterator key_iterator = KeyframeIterator(evaluation_buffer, range);
-  const animrig::KeyframeSettings settings = key_iterator.get_keyframe_settings();
-  /* Generate the current rotation values respecting missing FCurves. */
-  for (const FCurve *fcurve : evaluation_buffer) {
-    if (!fcurve) {
-      continue;
-    }
-    rotation_values.values[fcurve->array_index] = evaluate_fcurve(fcurve, range.min);
-  }
-
   /* Storing the previous rotation for euler angles larger than 180 degrees. */
   ed::Rotation previous_conversion = rotation_values.converted_to_mode(to_mode);
   const animrig::KeyframeSettings settings = key_iterator.get_keyframe_settings();
@@ -304,7 +294,7 @@ static void convert_rotation_mode_range(const Span<const FCurve *> evaluation_bu
       FCurve *fcurve = insertion_buffer[i];
       BLI_assert_msg(fcurve, "For insertion all FCurves are expected to be created before");
       insert_vert_fcurve(
-          fcurve, {range.min, previous_conversion.values[i]}, settings, INSERTKEY_FAST);
+          fcurve, {frame, converted_rotation.values[i]}, settings, INSERTKEY_FAST);
     }
     previous_conversion = std::move(converted_rotation);
   }
@@ -453,16 +443,18 @@ ChannelbagFCurveMap build_rotation_fcurve_map(animrig::Action &action,
                                               const animrig::slot_handle_t slot_handle)
 {
   ChannelbagFCurveMap rotation_map;
-  for (animrig::Channelbag *channelbag : channelbags_for_action_slot(action, slot_handle)) {
-    RNAFCurveMap &curves = rotation_map.lookup_or_add(channelbag, {});
-    for (FCurve *fcurve : channelbag->fcurves()) {
-      StringRefNull rna_path(fcurve->rna_path);
-      if (!animrig::is_rotation_path(rna_path) && !is_rotation_mode_path(rna_path)) {
-        continue;
-      }
-      SortedFCurveBuffer &fcurve_buffer = curves.lookup_or_add(rna_path, {});
-      fcurve_buffer.insert_fcurve(*fcurve);
+  animrig::Channelbag *channelbag = animrig::channelbag_for_action_slot(action, slot_handle);
+  if (!channelbag) {
+    return rotation_map;
+  }
+  RNAFCurveMap &curves = rotation_map.lookup_or_add(channelbag, {});
+  for (FCurve *fcurve : channelbag->fcurves()) {
+    StringRefNull rna_path(fcurve->rna_path);
+    if (!animrig::is_rotation_path(rna_path) && !is_rotation_mode_path(rna_path)) {
+      continue;
     }
+    SortedFCurveBuffer &fcurve_buffer = curves.lookup_or_add(rna_path, {});
+    fcurve_buffer.insert_fcurve(*fcurve);
   }
   return rotation_map;
 }
@@ -479,6 +471,14 @@ void bake_rotation_fcurves(const ChannelbagFCurveMap &channelbag_fcurve_map,
       const SortedFCurveBuffer *fcurve_buffer = rna_fcurve_map.lookup_ptr(rotation_rna_path);
       if (!fcurve_buffer) {
         continue;
+      }
+      for (FCurve *fcurve : fcurve_buffer->fcurves()) {
+        if (!fcurve || !fcurve->bezt) {
+          continue;
+        }
+        const int2 range = {int(fcurve->bezt[0].vec[1][0]),
+                            int(fcurve->bezt[fcurve->totvert - 1].vec[1][0])};
+        animrig::bake_fcurve(fcurve, range, 1, animrig::BakeCurveRemove::ALL);
       }
     }
   }

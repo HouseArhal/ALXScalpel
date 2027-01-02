@@ -14,20 +14,20 @@
 
 #include "BLF_api.hh"
 
-#include "BLI_linklist.hh"
-#include "BLI_listbase.hh"
+#include "BLI_linklist.h"
+#include "BLI_listbase.h"
 #include "BLI_map.hh"
-#include "BLI_math_color_c.hh"
-#include "BLI_math_geom_c.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_rotation_c.hh"
+#include "BLI_math_color.h"
+#include "BLI_math_geom.h"
+#include "BLI_math_matrix.h"
+#include "BLI_math_rotation.h"
 #include "BLI_math_vector.hh"
 #include "BLI_math_vector_types.hh"
 
-#include "BLI_memarena.hh"
+#include "BLI_memarena.h"
 #include "BLI_set.hh"
-#include "BLI_stack_c.hh"
-#include "BLI_string_utf8.hh"
+#include "BLI_stack.h"
+#include "BLI_string_utf8.h"
 #include "BLI_vector.hh"
 
 #include "BLT_translation.hh"
@@ -1810,6 +1810,14 @@ static void knife_start_cut(KnifeTool_OpData *kcd, const float2 &mval)
   float3 ray_dir;
   ED_view3d_win_to_ray_clipped(
       kcd->vc.depsgraph, kcd->region, kcd->vc.v3d, mval, ray_orig, ray_dir, false);
+
+  /* Make sure we have a reasonable `prev.cage` for #knife_snap_curr() to work with in case it
+   * finds no hits. */
+  if (kcd->prev.vert == nullptr && kcd->prev.edge == nullptr) {
+    float ofs_local[3];
+    negate_v3_v3(ofs_local, kcd->vc.rv3d->ofs);
+    ED_view3d_win_to_3d(kcd->vc.v3d, kcd->region, ofs_local, mval, kcd->prev.cage);
+  }
 
   knife_snap_curr(kcd, mval, ray_orig, ray_dir, nullptr, nullptr);
   kcd->prev = kcd->curr;

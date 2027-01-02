@@ -21,7 +21,7 @@
 
 #ifdef WIN32
 #  include "BLI_path_utils.hh"
-#  include "BLI_string.hh"
+#  include "BLI_string.h"
 
 #  include "utfconv.hh"
 #endif

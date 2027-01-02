@@ -7,11 +7,11 @@
  */
 
 #include "BLI_bounds.hh"
-#include "BLI_listbase.hh"
-#include "BLI_math_matrix_c.hh"
-#include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector_c.hh"
-#include "BLI_time.hh"
+#include "BLI_listbase.h"
+#include "BLI_math_matrix.h"
+#include "BLI_math_rotation.h"
+#include "BLI_math_vector.h"
+#include "BLI_time.h"
 
 #include "DNA_userdef_types.h"
 
@@ -120,7 +120,9 @@ bool validSnap(const TransInfo *t)
 void transform_snap_flag_from_modifiers_set(TransInfo *t)
 {
   if (ELEM(t->spacetype, SPACE_ACTION, SPACE_NLA)) {
-    /* Those space-types define their own invert behavior instead of toggling it on/off. */
+    /* These space-types define their own invert behavior (invert button swaps between frames and
+     * seconds snapping). However, we still want toggle behavior, so set that flag here. */
+    SET_FLAG_FROM_TEST(t->tsnap.flag, t->modifiers & MOD_SNAP, SCE_SNAP);
     return;
   }
   if (t->spacetype == SPACE_GRAPH) {

@@ -35,7 +35,7 @@
 #include "RNA_access.hh"
 #include "RNA_prototypes.hh"
 
-#include "BLI_math_vector_c.hh"
+#include "BLI_math_vector.h"
 
 #ifdef WITH_OPENVDB
 #  include <openvdb/openvdb.h>
